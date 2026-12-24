@@ -32,3 +32,10 @@ export function isForeignTaxCreditEnabled(
 ): boolean {
   return value === "true";
 }
+
+/** State Pension / Social Security income estimators UI is hidden unless NEXT_PUBLIC_FF_STATE_BENEFITS is "true". */
+export function isStateBenefitsEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_STATE_BENEFITS,
+): boolean {
+  return value === "true";
+}

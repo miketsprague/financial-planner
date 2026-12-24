@@ -216,6 +216,47 @@ export const UK_TAX_2026_27 = {
   pensionAccess: TaxTable<UkPensionAccessValues>;
 };
 
+export type UkStatePensionValues = {
+  /** Full new State Pension, GBP per week. */
+  fullNewWeekly: number;
+  qualifyingYearsForFull: number;
+  minimumQualifyingYears: number;
+  weeksPerYear: number;
+};
+export type UkClass3Values = { weekly: number; weeksPerYear: number };
+
+/** Triple-lock floor; the other two limbs (CPI, earnings growth) are supplied by the caller. */
+export const TRIPLE_LOCK_FLOOR = 0.025;
+
+export const UK_STATE_PENSION_2026_27 = {
+  newStatePension: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [src("https://www.gov.uk/new-state-pension/what-youll-get")],
+    verifiedStatus: "verified",
+    values: {
+      fullNewWeekly: 241.3,
+      qualifyingYearsForFull: 35,
+      minimumQualifyingYears: 10,
+      weeksPerYear: 52,
+    },
+  },
+  voluntaryClass3: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [
+      src(
+        "https://www.gov.uk/government/publications/rates-and-allowances-pension-schemes",
+      ),
+    ],
+    verifiedStatus: "secondary",
+    values: { weekly: 18.4, weeksPerYear: 52 },
+  },
+} as const satisfies {
+  newStatePension: TaxTable<UkStatePensionValues>;
+  voluntaryClass3: TaxTable<UkClass3Values>;
+};
+
 export const US_TAX_2026 = {
   // MFS brackets were not verified, so they are omitted rather than assumed.
   ordinaryBrackets: {
@@ -358,6 +399,8 @@ export const UNVERIFIED_OMITTED = [
   "US RMD age 75 from 2033",
   "US 10% early-distribution penalty before age 59½",
   "US RMD divisor (Uniform Lifetime Table)",
+  "UK State Pension deferral uplift rate (supplied by the user if modelled)",
+  "US Social Security claiming-age adjustment factors, PIA bend points and totalisation (benefit at claim age is user-supplied)",
 ] as const;
 
 export type TaxYearKey = "2026/27" | "2026";
