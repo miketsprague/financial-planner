@@ -141,7 +141,7 @@ describe("parsePlanEnvelope", () => {
   });
 
   it("rejects an envelope with an unsupported schema version", () => {
-    const envelope = { ...createPlanEnvelope(validPlan), schemaVersion: 2 };
+    const envelope = { ...createPlanEnvelope(validPlan), schemaVersion: 3 };
     const result = parsePlanEnvelope(JSON.stringify(envelope));
     expect(result.ok).toBe(false);
   });
@@ -210,5 +210,66 @@ describe("localStorage persistence", () => {
       }),
     });
     expect(() => clearStoredPlan()).not.toThrow();
+  });
+});
+
+describe("schema v1 -> v2 migration and household", () => {
+  const household = {
+    primaryEmployment: "employed",
+    partner: {
+      name: "Partner",
+      currentAge: 33,
+      retirementAge: 65,
+      planningAge: 95,
+      employment: "employed",
+      takeHomeIncome: { amount: 30000, currency: "GBP" },
+      accounts: [],
+      benefits: [],
+    },
+    jointAccounts: [],
+    survivorSpendingRatio: 0.7,
+  };
+
+  it("stamps schema version 2 on new envelopes", () => {
+    expect(createPlanEnvelope(validPlan).schemaVersion).toBe(2);
+  });
+
+  it("loads a v1 envelope unchanged, without a household", () => {
+    const v1 = { ...createPlanEnvelope(validPlan), schemaVersion: 1 };
+    const result = parsePlanEnvelope(JSON.stringify(v1));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.plan).toEqual(validPlan);
+      expect(result.plan.household).toBeUndefined();
+    }
+  });
+
+  it("round-trips a plan with a household", () => {
+    const plan = { ...validPlan, household } as Plan;
+    const result = parsePlanEnvelope(serializePlanEnvelope(plan));
+    expect(result.ok && result.plan.household).toEqual(household);
+  });
+
+  it("rejects a malformed household", () => {
+    expect(isValidPlan({ ...validPlan, household: { partner: 1 } })).toBe(
+      false,
+    );
+  });
+
+  it("rejects a survivor ratio outside 0-1", () => {
+    expect(
+      isValidPlan({
+        ...validPlan,
+        household: { ...household, survivorSpendingRatio: 1.5 },
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects an invalid partner employment status", () => {
+    const bad = {
+      ...household,
+      partner: { ...household.partner, employment: "astronaut" },
+    };
+    expect(isValidPlan({ ...validPlan, household: bad })).toBe(false);
   });
 });
