@@ -87,6 +87,14 @@ export type UsNiitValues = {
   magiThreshold: { mfj: number; mfs: number; single: number };
 };
 export type UsFeieValues = { exclusionLimit: number };
+export type UsFtcValues = {
+  /** Years a basket's excess foreign tax may be carried back. */
+  carrybackYears: number;
+  /** Years a basket's excess foreign tax may be carried forward. */
+  carryforwardYears: number;
+  /** Top ordinary rate used as the denominator of the qualified-income rate differential. */
+  topOrdinaryRate: number;
+};
 export type UsRmdValues = { startAge: number };
 export type UsForeignReportingValues = {
   fbarThreshold: number;
@@ -289,6 +297,15 @@ export const US_TAX_2026 = {
     verifiedStatus: "verified",
     values: { exclusionLimit: 132_900 },
   },
+  // UNVERIFIED: the 1-back / 10-forward carryover (IRC §904(c)) was taken from the issue #80
+  // acceptance-criteria comment and not read from a primary source. Confirm before relying on it.
+  foreignTaxCredit: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [src("https://www.irs.gov/publications/p514")],
+    verifiedStatus: "unverified",
+    values: { carrybackYears: 1, carryforwardYears: 10, topOrdinaryRate: 0.37 },
+  },
   rmd: {
     taxYear: "2026",
     jurisdiction: "US",
@@ -326,6 +343,7 @@ export const US_TAX_2026 = {
   longTermCapitalGains: TaxTable<UsLtcgValues>;
   niit: TaxTable<UsNiitValues>;
   feie: TaxTable<UsFeieValues>;
+  foreignTaxCredit: TaxTable<UsFtcValues>;
   rmd: TaxTable<UsRmdValues>;
   foreignReporting: TaxTable<UsForeignReportingValues>;
 };
