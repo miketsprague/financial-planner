@@ -4,6 +4,7 @@ import {
   isIncomeGrowthEnabled,
   isScenariosEnabled,
   isStateBenefitsEnabled,
+  isWithdrawalOrderEnabled,
   isWrapperTaxEnabled,
 } from "./feature-flags";
 
@@ -46,5 +47,13 @@ describe("isScenariosEnabled", () => {
     expect(isScenariosEnabled(undefined)).toBe(false);
     expect(isScenariosEnabled("1")).toBe(false);
     expect(isScenariosEnabled("true")).toBe(true);
+  });
+});
+
+describe("isWithdrawalOrderEnabled", () => {
+  it("is off unless explicitly 'true'", () => {
+    expect(isWithdrawalOrderEnabled(undefined)).toBe(false);
+    expect(isWithdrawalOrderEnabled("1")).toBe(false);
+    expect(isWithdrawalOrderEnabled("true")).toBe(true);
   });
 });
