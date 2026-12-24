@@ -11,3 +11,10 @@ export function resolveFlag(
 ): boolean {
   return envValue === "true" || storedValue === "true";
 }
+
+/** Two-person household UI is hidden unless NEXT_PUBLIC_FF_HOUSEHOLD is "true". */
+export function isHouseholdEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_HOUSEHOLD,
+): boolean {
+  return value === "true";
+}

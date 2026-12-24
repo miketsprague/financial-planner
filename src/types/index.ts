@@ -99,6 +99,39 @@ export type Assumptions = {
   simulationRuns: number;
 };
 
+export type EmploymentStatus =
+  | "employed"
+  | "self-employed"
+  | "retired"
+  | "not-working";
+
+/**
+ * Second person in a two-person household. The plan's top-level
+ * `profile`/`accounts`/`benefits` always describe the primary person, so
+ * plans without a household behave exactly as before.
+ */
+export type HouseholdMember = {
+  name: string;
+  currentAge: number;
+  retirementAge: number;
+  planningAge: number;
+  employment: EmploymentStatus;
+  /** Take-home income while working (stops at `retirementAge`). */
+  takeHomeIncome: MonetaryAmount;
+  accounts: Account[];
+  benefits: Benefit[];
+};
+
+export type Household = {
+  /** Employment of the primary person (the plan's top-level profile). */
+  primaryEmployment: EmploymentStatus;
+  partner: HouseholdMember;
+  /** Accounts owned jointly; contributions continue while either person works. */
+  jointAccounts: Account[];
+  /** Fraction of household spending retained after one person dies, e.g. 0.7. */
+  survivorSpendingRatio: number;
+};
+
 export type Plan = {
   profile: Profile;
   cashFlow: CashFlow;
@@ -106,6 +139,8 @@ export type Plan = {
   goals: Goal[];
   benefits: Benefit[];
   assumptions: Assumptions;
+  /** Optional two-person household (schema v2); absent for single-person plans. */
+  household?: Household;
 };
 
 /** Versioned single-plan `localStorage` envelope (acceptance criterion 21). */

@@ -6,16 +6,25 @@ import type {
   BenefitKind,
   CashFlow,
   Currency,
+  EmploymentStatus,
   Goal,
   GoalKind,
+  Household,
+  HouseholdMember,
   MonetaryAmount,
   Plan,
   PlanEnvelope,
   Profile,
 } from "@/types";
 
-/** Current schema version for the versioned single-plan envelope (acceptance criterion 21). */
-export const CURRENT_SCHEMA_VERSION = 1;
+/**
+ * Current schema version for the versioned single-plan envelope (acceptance criterion 21).
+ * v2 adds the optional `plan.household`; v1 envelopes load unchanged.
+ */
+export const CURRENT_SCHEMA_VERSION = 2;
+
+/** Schema versions that can be loaded (older ones are migrated on read). */
+const SUPPORTED_SCHEMA_VERSIONS = [1, CURRENT_SCHEMA_VERSION];
 
 /**
  * New, distinct `localStorage` key for the rebuilt plan model. Legacy
@@ -133,6 +142,49 @@ function isBenefit(value: unknown): value is Benefit {
   );
 }
 
+const EMPLOYMENT_STATUSES: EmploymentStatus[] = [
+  "employed",
+  "self-employed",
+  "retired",
+  "not-working",
+];
+
+function isEmployment(value: unknown): value is EmploymentStatus {
+  return (
+    typeof value === "string" &&
+    EMPLOYMENT_STATUSES.includes(value as EmploymentStatus)
+  );
+}
+
+function isHouseholdMember(value: unknown): value is HouseholdMember {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value.name) &&
+    isFiniteNumber(value.currentAge) &&
+    isFiniteNumber(value.retirementAge) &&
+    isFiniteNumber(value.planningAge) &&
+    isEmployment(value.employment) &&
+    isMonetaryAmount(value.takeHomeIncome) &&
+    Array.isArray(value.accounts) &&
+    value.accounts.every(isAccount) &&
+    Array.isArray(value.benefits) &&
+    value.benefits.every(isBenefit)
+  );
+}
+
+function isHousehold(value: unknown): value is Household {
+  return (
+    isRecord(value) &&
+    isEmployment(value.primaryEmployment) &&
+    isHouseholdMember(value.partner) &&
+    Array.isArray(value.jointAccounts) &&
+    value.jointAccounts.every(isAccount) &&
+    isFiniteNumber(value.survivorSpendingRatio) &&
+    value.survivorSpendingRatio >= 0 &&
+    value.survivorSpendingRatio <= 1
+  );
+}
+
 function isAssumptions(value: unknown): value is Assumptions {
   return (
     isRecord(value) &&
@@ -161,6 +213,8 @@ export function isValidPlan(value: unknown): value is Plan {
   if (!Array.isArray(value.benefits) || !value.benefits.every(isBenefit))
     return false;
   if (!isAssumptions(value.assumptions)) return false;
+  if (value.household !== undefined && !isHousehold(value.household))
+    return false;
   return true;
 }
 
@@ -172,7 +226,7 @@ export function isValidPlanEnvelope(value: unknown): value is PlanEnvelope {
   return (
     isRecord(value) &&
     typeof value.schemaVersion === "number" &&
-    value.schemaVersion === CURRENT_SCHEMA_VERSION &&
+    SUPPORTED_SCHEMA_VERSIONS.includes(value.schemaVersion) &&
     typeof value.updatedAt === "string" &&
     isValidPlan(value.plan)
   );
