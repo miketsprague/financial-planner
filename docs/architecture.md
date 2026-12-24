@@ -150,6 +150,17 @@ Stored inputs and all projection arithmetic are nominal. `todaysMoneyValue()` di
 balance by cumulative inflation from the current age purely for display — the dashboard chart's
 nominal/today's-money toggle changes presentation only and never re-runs the projection.
 
+**One nominal pipeline.** Nominal returns are the only stored return input; real returns are
+derived with `realReturn()` (Fisher: `(1 + nominal) / (1 + inflation) - 1`) and never fed back
+into the projection. Spending is entered in today's money and inflated in its own currency.
+
+**UK vs US inflation.** `Assumptions.inflationRate` is UK CPI. By default it applies to every
+currency, so numbers are unchanged. Setting `separateInflationPaths: true` (off by default)
+inflates GBP amounts at `inflationRate` and USD amounts at `usInflationRate` (falling back to the
+UK rate if unset), via `inflationRateForCurrency()`. The GBP-per-USD rate stays user-supplied and
+fixed, so differential CPI does not drift FX. Today's-money values deflate by the reporting
+currency's CPI (`todaysMoneyInflationRate()`), so a USD-reporting plan is shown in today's dollars.
+
 ## Insights
 
 `computeInsights(plan, monteCarloResult)` (`src/lib/insights.ts`) returns deterministic, factual

@@ -59,6 +59,47 @@ export function todaysMoneyValue(
   return nominalValue / factor;
 }
 
+type InflationAssumptions = Pick<
+  Plan["assumptions"],
+  "inflationRate" | "usInflationRate" | "separateInflationPaths"
+>;
+
+/**
+ * CPI rate for a currency's home economy. Without `separateInflationPaths` (the default) a
+ * single rate applies to every currency, preserving the original behaviour.
+ */
+export function inflationRateForCurrency(
+  assumptions: InflationAssumptions,
+  currency: Account["currency"],
+): number {
+  if (
+    currency === "USD" &&
+    assumptions.separateInflationPaths === true &&
+    assumptions.usInflationRate !== undefined
+  ) {
+    return assumptions.usInflationRate;
+  }
+  return assumptions.inflationRate;
+}
+
+/** Inflation rate used to express values in today's money: the reporting currency's CPI. */
+export function todaysMoneyInflationRate(
+  assumptions: InflationAssumptions,
+  reportingCurrency: Account["currency"],
+): number {
+  return inflationRateForCurrency(assumptions, reportingCurrency);
+}
+
+/**
+ * Real return derived from a nominal return and inflation via the Fisher relation:
+ * (1 + nominal) / (1 + inflation) - 1. Nominal returns are the single source of truth.
+ */
+export function realReturn(nominal: number, inflationRate: number): number {
+  const n = normalizeRate(nominal, RATE_MIN, RATE_MAX);
+  const i = normalizeRate(inflationRate, INFLATION_MIN, INFLATION_MAX);
+  return (1 + n) / (1 + i) - 1;
+}
+
 export type CashFlowAllocation = {
   /** Balance delta applied to each account, in the same order as the input arrays. */
   deltas: number[];
@@ -218,7 +259,6 @@ export function projectPlanWithReturnShock(
 
   const reportingCurrency = profile.reportingCurrency;
   const gbpPerUsd = assumptions.gbpPerUsd;
-  const inflationRate = assumptions.inflationRate;
 
   const convert = (amount: number, currency: Account["currency"]) =>
     convertToReportingCurrency(amount, currency, reportingCurrency, gbpPerUsd);
@@ -226,14 +266,6 @@ export function projectPlanWithReturnShock(
   const takeHomeIncomeBase = convert(
     cashFlow.takeHomeIncome.amount,
     cashFlow.takeHomeIncome.currency,
-  );
-  const currentSpendingBase = convert(
-    cashFlow.currentSpending.amount,
-    cashFlow.currentSpending.currency,
-  );
-  const retirementSpendingBase = convert(
-    cashFlow.retirementSpending.amount,
-    cashFlow.retirementSpending.currency,
   );
 
   const accountState = accounts.map((account) => ({
@@ -269,10 +301,17 @@ export function projectPlanWithReturnShock(
     const investmentGrowth = growths.reduce((sum, g) => sum + g, 0);
 
     const yearsFromNow = age - profile.currentAge;
-    const inflationIndex = inflationFactor(inflationRate, yearsFromNow);
-    const spendingAmt =
-      (isRetired ? retirementSpendingBase : currentSpendingBase) *
-      inflationIndex;
+    const spendingItem = isRetired
+      ? cashFlow.retirementSpending
+      : cashFlow.currentSpending;
+    const spendingAmt = convert(
+      spendingItem.amount *
+        inflationFactor(
+          inflationRateForCurrency(assumptions, spendingItem.currency),
+          yearsFromNow,
+        ),
+      spendingItem.currency,
+    );
 
     const earnedIncome = isRetired ? 0 : takeHomeIncomeBase;
     const benefitIncome = benefitIncomeAtAge(benefits, age, convert);

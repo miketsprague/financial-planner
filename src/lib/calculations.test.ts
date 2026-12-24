@@ -6,6 +6,9 @@ import {
   computePlannedContributions,
   getProjectionAtAge,
   inflationFactor,
+  inflationRateForCurrency,
+  realReturn,
+  todaysMoneyInflationRate,
   isValidProjectionProfile,
   projectPlan,
   todaysMoneyValue,
@@ -623,5 +626,81 @@ describe("computePlannedContributions", () => {
       },
     });
     expect(computePlannedContributions(plan)).toBeCloseTo(1000 + 800);
+  });
+});
+
+describe("real vs nominal and separate inflation", () => {
+  const usdSpending = {
+    takeHomeIncome: { amount: 50000, currency: "GBP" as const },
+    currentSpending: { amount: 30000, currency: "USD" as const },
+    retirementSpending: { amount: 25000, currency: "USD" as const },
+  };
+
+  it("derives real return via the Fisher relation", () => {
+    expect(realReturn(0.07, 0.02)).toBeCloseTo(1.07 / 1.02 - 1);
+    expect(realReturn(0.02, 0.02)).toBeCloseTo(0);
+  });
+
+  it("uses one inflation rate for every currency by default", () => {
+    const a = { inflationRate: 0.02, usInflationRate: 0.05 };
+    expect(inflationRateForCurrency(a, "USD")).toBe(0.02);
+    expect(todaysMoneyInflationRate(a, "USD")).toBe(0.02);
+  });
+
+  it("uses the US rate for USD only when separate paths are enabled", () => {
+    const a = {
+      inflationRate: 0.02,
+      usInflationRate: 0.05,
+      separateInflationPaths: true,
+    };
+    expect(inflationRateForCurrency(a, "USD")).toBe(0.05);
+    expect(inflationRateForCurrency(a, "GBP")).toBe(0.02);
+    expect(todaysMoneyInflationRate(a, "USD")).toBe(0.05);
+  });
+
+  it("falls back to the UK rate when the US rate is unset", () => {
+    const a = { inflationRate: 0.02, separateInflationPaths: true };
+    expect(inflationRateForCurrency(a, "USD")).toBe(0.02);
+  });
+
+  it("leaves projections unchanged when the flag is off, whatever the US rate", () => {
+    const base = makePlan({ cashFlow: usdSpending });
+    const withUs = makePlan({
+      cashFlow: usdSpending,
+      assumptions: { ...base.assumptions, usInflationRate: 0.08 },
+    });
+    expect(projectPlan(withUs)).toEqual(projectPlan(base));
+  });
+
+  it("inflates USD spending at US CPI and GBP spending at UK CPI when enabled", () => {
+    const plan = makePlan({
+      cashFlow: usdSpending,
+      assumptions: {
+        inflationRate: 0.02,
+        usInflationRate: 0.04,
+        separateInflationPaths: true,
+        returnVolatility: 0,
+        gbpPerUsd: 0.8,
+        simulationRuns: 1000,
+      },
+    });
+    const point = getProjectionAtAge(projectPlan(plan), 45);
+    expect(point?.spending).toBeCloseTo(30000 * 0.8 * Math.pow(1.04, 10));
+    const gbp = makePlan({
+      assumptions: { ...plan.assumptions },
+    });
+    expect(getProjectionAtAge(projectPlan(gbp), 45)?.spending).toBeCloseTo(
+      30000 * Math.pow(1.02, 10),
+    );
+  });
+
+  it("converts nominal to today's money using the reporting currency's CPI", () => {
+    const a = {
+      inflationRate: 0.02,
+      usInflationRate: 0.04,
+      separateInflationPaths: true,
+    };
+    const rate = todaysMoneyInflationRate(a, "USD");
+    expect(todaysMoneyValue(1.04 ** 10 * 100, rate, 10)).toBeCloseTo(100);
   });
 });

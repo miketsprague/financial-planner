@@ -3,7 +3,11 @@
 import { getLocaleStrings } from "@/locales";
 import { usePlanState } from "@/hooks/usePlanState";
 import { useProjection } from "@/hooks/useProjection";
-import { computeAnnualSavings, computeNetWorth } from "@/lib/calculations";
+import {
+  computeAnnualSavings,
+  computeNetWorth,
+  todaysMoneyInflationRate,
+} from "@/lib/calculations";
 import { computeInsights } from "@/lib/insights";
 import {
   DashboardMetrics,
@@ -112,7 +116,10 @@ export default function Home() {
           monteCarlo={monteCarlo}
           currentAge={plan.profile.currentAge}
           retirementAge={plan.profile.retirementAge}
-          inflationRate={plan.assumptions.inflationRate}
+          inflationRate={todaysMoneyInflationRate(
+            plan.assumptions,
+            plan.profile.reportingCurrency,
+          )}
         />
 
         <InsightsPanel strings={strings} insights={insights} />
