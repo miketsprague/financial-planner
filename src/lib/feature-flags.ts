@@ -53,3 +53,10 @@ export function isScenariosEnabled(
 ): boolean {
   return value === "true";
 }
+
+/** Withdrawal-order comparison UI is hidden unless NEXT_PUBLIC_FF_WITHDRAWAL_ORDER is "true". */
+export function isWithdrawalOrderEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_WITHDRAWAL_ORDER,
+): boolean {
+  return value === "true";
+}
