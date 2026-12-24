@@ -43,7 +43,17 @@ export type UkDividendValues = {
 export type UkSavingsValues = {
   startingRateBandMax: number;
   startingRateBandEndsAtIncome: number;
-  personalSavingsAllowance: { basic: number; higher: number; additional: number };
+  personalSavingsAllowance: {
+    basic: number;
+    higher: number;
+    additional: number;
+  };
+};
+export type UkNiValues = {
+  weeklyPrimaryThreshold: number;
+  weeklyUpperEarningsLimit: number;
+  mainRate: number;
+  upperRate: number;
 };
 export type UkIsaValues = { annualLimit: number };
 
@@ -111,17 +121,39 @@ export const UK_TAX_2026_27 = {
     jurisdiction: "UK",
     sources: [src("https://www.gov.uk/tax-on-dividends")],
     verifiedStatus: "verified",
-    values: { allowance: 500, basicRate: 0.1075, higherRate: 0.3575, additionalRate: 0.3935 },
+    values: {
+      allowance: 500,
+      basicRate: 0.1075,
+      higherRate: 0.3575,
+      additionalRate: 0.3935,
+    },
   },
   savings: {
     taxYear: "2026/27",
     jurisdiction: "UK",
-    sources: [src("https://www.gov.uk/apply-tax-free-interest-on-savings/how-much-is-tax-free")],
+    sources: [
+      src(
+        "https://www.gov.uk/apply-tax-free-interest-on-savings/how-much-is-tax-free",
+      ),
+    ],
     verifiedStatus: "verified",
     values: {
       startingRateBandMax: 5_000,
       startingRateBandEndsAtIncome: 17_570,
       personalSavingsAllowance: { basic: 1_000, higher: 500, additional: 0 },
+    },
+  },
+  employeeNi: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [src("https://www.gov.uk/national-insurance-rates-letters")],
+    verifiedStatus: "verified",
+    // Class 1 employee, category A. Applies below State Pension age; post-SPA treatment is not modelled.
+    values: {
+      weeklyPrimaryThreshold: 242,
+      weeklyUpperEarningsLimit: 967,
+      mainRate: 0.08,
+      upperRate: 0.02,
     },
   },
   isa: {
@@ -136,6 +168,7 @@ export const UK_TAX_2026_27 = {
   capitalGainsTax: TaxTable<UkCgtValues>;
   dividends: TaxTable<UkDividendValues>;
   savings: TaxTable<UkSavingsValues>;
+  employeeNi: TaxTable<UkNiValues>;
   isa: TaxTable<UkIsaValues>;
 };
 
@@ -190,7 +223,10 @@ export const US_TAX_2026 = {
     jurisdiction: "US",
     sources: [src("https://www.irs.gov/taxtopics/tc559")],
     verifiedStatus: "verified",
-    values: { rate: 0.038, magiThreshold: { mfj: 250_000, mfs: 125_000, single: 200_000 } },
+    values: {
+      rate: 0.038,
+      magiThreshold: { mfj: 250_000, mfs: 125_000, single: 200_000 },
+    },
   },
   feie: {
     taxYear: "2026",
@@ -215,7 +251,9 @@ export const US_TAX_2026 = {
     taxYear: "2026",
     jurisdiction: "US",
     sources: [
-      src("https://www.irs.gov/businesses/comparison-of-form-8938-and-fbar-requirements"),
+      src(
+        "https://www.irs.gov/businesses/comparison-of-form-8938-and-fbar-requirements",
+      ),
       src("https://nottinghamcpa.com/guides/foreign-accounts-fbar-form-8938"),
     ],
     verifiedStatus: "secondary",
@@ -239,7 +277,7 @@ export const US_TAX_2026 = {
 
 /** Figures deliberately not encoded because the research could not verify them. */
 export const UNVERIFIED_OMITTED = [
-  "UK employee NI thresholds/rates (encode after re-check against GOV.UK NI page)",
+  "UK employee NI after State Pension age",
   "UK savings interest rates",
   "UK Marriage Allowance amount",
   "US MFS ordinary income brackets",
@@ -249,19 +287,24 @@ export const UNVERIFIED_OMITTED = [
 
 export type TaxYearKey = "2026/27" | "2026";
 
-export const UK_TAX_TABLES: Readonly<Record<"2026/27", typeof UK_TAX_2026_27>> = {
-  "2026/27": UK_TAX_2026_27,
-};
+export const UK_TAX_TABLES: Readonly<Record<"2026/27", typeof UK_TAX_2026_27>> =
+  {
+    "2026/27": UK_TAX_2026_27,
+  };
 export const US_TAX_TABLES: Readonly<Record<"2026", typeof US_TAX_2026>> = {
   "2026": US_TAX_2026,
 };
 
 /** Returns UK tables for a tax year (e.g. "2026/27"), or undefined if not configured. */
-export function getUkTaxTables(taxYear: string): typeof UK_TAX_2026_27 | undefined {
+export function getUkTaxTables(
+  taxYear: string,
+): typeof UK_TAX_2026_27 | undefined {
   return (UK_TAX_TABLES as Record<string, typeof UK_TAX_2026_27>)[taxYear];
 }
 
 /** Returns US tables for a tax year (e.g. "2026"), or undefined if not configured. */
-export function getUsTaxTables(taxYear: string): typeof US_TAX_2026 | undefined {
+export function getUsTaxTables(
+  taxYear: string,
+): typeof US_TAX_2026 | undefined {
   return (US_TAX_TABLES as Record<string, typeof US_TAX_2026>)[taxYear];
 }
