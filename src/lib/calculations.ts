@@ -168,7 +168,7 @@ export function allocateCashFlow(params: {
 
 type ConvertedGoalsByAge = Map<number, { income: number; expense: number }>;
 
-function groupGoalsByAge(
+export function groupGoalsByAge(
   goals: Goal[],
   convert: (amount: number, currency: Goal["currency"]) => number,
 ): ConvertedGoalsByAge {
@@ -184,7 +184,7 @@ function groupGoalsByAge(
   return byAge;
 }
 
-function benefitIncomeAtAge(
+export function benefitIncomeAtAge(
   benefits: Benefit[],
   age: number,
   convert: (amount: number, currency: Benefit["currency"]) => number,
