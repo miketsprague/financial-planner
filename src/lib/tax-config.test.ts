@@ -42,6 +42,7 @@ describe("tax config tables", () => {
       ["pension", "secondary"],
       ["pensionAccess", "unverified"],
       ["ordinaryBracketsMfsAssumed", "unverified"],
+      ["foreignTaxCredit", "unverified"],
       ["foreignReporting", "secondary"],
     ]);
   });

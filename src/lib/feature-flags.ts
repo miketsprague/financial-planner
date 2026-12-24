@@ -25,3 +25,10 @@ export function isWrapperTaxEnabled(
 ): boolean {
   return value === "true";
 }
+
+/** Foreign tax credit / residual US tax modelling is hidden unless NEXT_PUBLIC_FF_FOREIGN_TAX_CREDIT is "true". */
+export function isForeignTaxCreditEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_FOREIGN_TAX_CREDIT,
+): boolean {
+  return value === "true";
+}
