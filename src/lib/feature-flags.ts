@@ -39,3 +39,10 @@ export function isStateBenefitsEnabled(
 ): boolean {
   return value === "true";
 }
+
+/** Income growth / employer pension contribution modelling is hidden unless NEXT_PUBLIC_FF_INCOME_GROWTH is "true". */
+export function isIncomeGrowthEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_INCOME_GROWTH,
+): boolean {
+  return value === "true";
+}
