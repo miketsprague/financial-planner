@@ -44,6 +44,8 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
 - ✅ Persistent disclaimer footer
 - ✅ Comprehensive unit tests for every pure function in `src/lib/`, plus hook and page-level
   tests
+- ✅ Scenario comparison engine with preset what-ifs (`src/lib/scenarios.ts`, flag
+  `NEXT_PUBLIC_FF_SCENARIOS`, off by default; UI pending)
 
 ## What Is In Progress / Next
 
@@ -65,3 +67,4 @@ Nothing currently blocked.
 | `inflation-adjusted-projections.spec.md`        | Superseded — implementation replaced |
 | `configurable-income-replacement-ratio.spec.md` | Superseded — implementation replaced |
 | `projection-initial-balance.spec.md`            | Superseded — implementation replaced |
+| `scenario-comparison.spec.md`                   | Engine implemented behind flag       |

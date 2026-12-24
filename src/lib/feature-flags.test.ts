@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   isHouseholdEnabled,
   isIncomeGrowthEnabled,
+  isScenariosEnabled,
   isStateBenefitsEnabled,
   isWrapperTaxEnabled,
 } from "./feature-flags";
@@ -37,5 +38,13 @@ describe("isIncomeGrowthEnabled", () => {
     expect(isIncomeGrowthEnabled(undefined)).toBe(false);
     expect(isIncomeGrowthEnabled("1")).toBe(false);
     expect(isIncomeGrowthEnabled("true")).toBe(true);
+  });
+});
+
+describe("isScenariosEnabled", () => {
+  it("is off unless explicitly 'true'", () => {
+    expect(isScenariosEnabled(undefined)).toBe(false);
+    expect(isScenariosEnabled("1")).toBe(false);
+    expect(isScenariosEnabled("true")).toBe(true);
   });
 });
