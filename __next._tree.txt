@@ -1,2 +1,2 @@
 :HL["/financial-planner/_next/static/chunks/0kftzh46saaf5.css","style"]
-0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}},"staleTime":300,"buildId":"DrBuWV82-p0OUD0chcUJO"}
+0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}},"staleTime":300,"buildId":"dvvIS9HAwogi3QhIxy40z"}
