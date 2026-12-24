@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isHouseholdEnabled } from "./feature-flags";
+import { isHouseholdEnabled, isWrapperTaxEnabled } from "./feature-flags";
 
 describe("isHouseholdEnabled", () => {
   it("is off by default", () => {
@@ -8,5 +8,13 @@ describe("isHouseholdEnabled", () => {
   });
   it("is on only for 'true'", () => {
     expect(isHouseholdEnabled("true")).toBe(true);
+  });
+});
+
+describe("isWrapperTaxEnabled", () => {
+  it("is off by default and on only for 'true'", () => {
+    expect(isWrapperTaxEnabled(undefined)).toBe(false);
+    expect(isWrapperTaxEnabled("1")).toBe(false);
+    expect(isWrapperTaxEnabled("true")).toBe(true);
   });
 });

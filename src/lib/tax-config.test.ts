@@ -34,11 +34,13 @@ describe("tax config tables", () => {
     }
   });
 
-  it("only flags foreign reporting as secondary and assumed MFS brackets as unverified", () => {
+  it("flags only pension (secondary), pension access, assumed MFS brackets (unverified) and foreign reporting (secondary)", () => {
     const flagged = allTables.filter(
       ([, t]) => t.verifiedStatus !== "verified",
     );
     expect(flagged.map(([n, t]) => [n, t.verifiedStatus])).toEqual([
+      ["pension", "secondary"],
+      ["pensionAccess", "unverified"],
       ["ordinaryBracketsMfsAssumed", "unverified"],
       ["foreignReporting", "secondary"],
     ]);
