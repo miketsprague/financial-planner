@@ -1,0 +1,267 @@
+// Year-keyed tax tables. Figures come from docs/research/us-uk-tax-investing-retirement.md.
+// Only VERIFIED figures are encoded in headline tables; SECONDARY figures live in
+// tables flagged `verifiedStatus: "secondary"`; UNVERIFIED figures are omitted (see `omitted`).
+
+export type VerifiedStatus = "verified" | "secondary";
+
+export type TaxSource = {
+  url: string;
+  /** ISO 8601 date the source was read. */
+  accessedOn: string;
+};
+
+export type TaxTable<T> = {
+  /** Human-readable tax year, e.g. "2026/27" (UK) or "2026" (US). */
+  taxYear: string;
+  jurisdiction: "UK" | "US";
+  sources: readonly TaxSource[];
+  verifiedStatus: VerifiedStatus;
+  values: T;
+};
+
+export type UkIncomeTaxValues = {
+  personalAllowance: number;
+  taperThreshold: number;
+  taperEnd: number;
+  basicRateBand: number;
+  basicRate: number;
+  higherRate: number;
+  additionalRate: number;
+  additionalRateThreshold: number;
+};
+export type UkCgtValues = {
+  annualExemptAmount: number;
+  basicRate: number;
+  higherRate: number;
+};
+export type UkDividendValues = {
+  allowance: number;
+  basicRate: number;
+  higherRate: number;
+  additionalRate: number;
+};
+export type UkSavingsValues = {
+  startingRateBandMax: number;
+  startingRateBandEndsAtIncome: number;
+  personalSavingsAllowance: { basic: number; higher: number; additional: number };
+};
+export type UkIsaValues = { annualLimit: number };
+
+export type UsFilingStatus = "single" | "mfj" | "mfs" | "hoh";
+export type UsBracket = { rate: number; over: number };
+export type UsOrdinaryBracketValues = {
+  single: readonly UsBracket[];
+  mfj: readonly UsBracket[];
+};
+export type UsStandardDeductionValues = Record<UsFilingStatus, number>;
+export type UsLtcgValues = {
+  zeroRateUpTo: { single: number; mfs: number; mfj: number };
+  fifteenRateUpTo: { single: number; mfs: number; mfj: number };
+  /** Rates applied above each threshold: 0%, 15%, then 20%. */
+  rates: readonly [number, number, number];
+};
+export type UsNiitValues = {
+  rate: number;
+  magiThreshold: { mfj: number; mfs: number; single: number };
+};
+export type UsFeieValues = { exclusionLimit: number };
+export type UsRmdValues = { startAge: number };
+export type UsForeignReportingValues = {
+  fbarThreshold: number;
+  form8938Abroad: {
+    single: { yearEnd: number; anyTime: number };
+    mfj: { yearEnd: number; anyTime: number };
+  };
+};
+
+const ACCESSED = "2026-12-24";
+const src = (url: string): TaxSource => ({ url, accessedOn: ACCESSED });
+
+const GOV_INCOME_TAX = src("https://www.gov.uk/income-tax-rates");
+const IRS_2026 = src(
+  "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill",
+);
+
+export const UK_TAX_2026_27 = {
+  incomeTax: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [GOV_INCOME_TAX],
+    verifiedStatus: "verified",
+    values: {
+      personalAllowance: 12_570,
+      taperThreshold: 100_000,
+      taperEnd: 125_140,
+      basicRateBand: 37_700,
+      basicRate: 0.2,
+      higherRate: 0.4,
+      additionalRate: 0.45,
+      additionalRateThreshold: 125_140,
+    },
+  },
+  capitalGainsTax: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [src("https://www.gov.uk/capital-gains-tax/rates")],
+    verifiedStatus: "verified",
+    values: { annualExemptAmount: 3_000, basicRate: 0.18, higherRate: 0.24 },
+  },
+  dividends: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [src("https://www.gov.uk/tax-on-dividends")],
+    verifiedStatus: "verified",
+    values: { allowance: 500, basicRate: 0.1075, higherRate: 0.3575, additionalRate: 0.3935 },
+  },
+  savings: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [src("https://www.gov.uk/apply-tax-free-interest-on-savings/how-much-is-tax-free")],
+    verifiedStatus: "verified",
+    values: {
+      startingRateBandMax: 5_000,
+      startingRateBandEndsAtIncome: 17_570,
+      personalSavingsAllowance: { basic: 1_000, higher: 500, additional: 0 },
+    },
+  },
+  isa: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [src("https://www.gov.uk/individual-savings-accounts")],
+    verifiedStatus: "verified",
+    values: { annualLimit: 20_000 },
+  },
+} as const satisfies {
+  incomeTax: TaxTable<UkIncomeTaxValues>;
+  capitalGainsTax: TaxTable<UkCgtValues>;
+  dividends: TaxTable<UkDividendValues>;
+  savings: TaxTable<UkSavingsValues>;
+  isa: TaxTable<UkIsaValues>;
+};
+
+export const US_TAX_2026 = {
+  // MFS brackets were not verified, so they are omitted rather than assumed.
+  ordinaryBrackets: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [IRS_2026],
+    verifiedStatus: "verified",
+    values: {
+      single: [
+        { rate: 0.1, over: 0 },
+        { rate: 0.12, over: 12_400 },
+        { rate: 0.22, over: 50_400 },
+        { rate: 0.24, over: 105_700 },
+        { rate: 0.32, over: 201_775 },
+        { rate: 0.35, over: 256_225 },
+        { rate: 0.37, over: 640_600 },
+      ],
+      mfj: [
+        { rate: 0.1, over: 0 },
+        { rate: 0.12, over: 24_800 },
+        { rate: 0.22, over: 100_800 },
+        { rate: 0.24, over: 211_400 },
+        { rate: 0.32, over: 403_550 },
+        { rate: 0.35, over: 512_450 },
+        { rate: 0.37, over: 768_700 },
+      ],
+    },
+  },
+  standardDeduction: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [IRS_2026],
+    verifiedStatus: "verified",
+    values: { single: 16_100, mfs: 16_100, mfj: 32_200, hoh: 24_150 },
+  },
+  longTermCapitalGains: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [src("https://www.irs.gov/pub/irs-drop/rp-25-32.pdf")],
+    verifiedStatus: "verified",
+    values: {
+      zeroRateUpTo: { single: 49_450, mfs: 49_450, mfj: 98_900 },
+      fifteenRateUpTo: { single: 545_500, mfs: 306_850, mfj: 613_700 },
+      rates: [0, 0.15, 0.2],
+    },
+  },
+  niit: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [src("https://www.irs.gov/taxtopics/tc559")],
+    verifiedStatus: "verified",
+    values: { rate: 0.038, magiThreshold: { mfj: 250_000, mfs: 125_000, single: 200_000 } },
+  },
+  feie: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [IRS_2026],
+    verifiedStatus: "verified",
+    values: { exclusionLimit: 132_900 },
+  },
+  rmd: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [
+      src(
+        "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-required-minimum-distributions-rmds",
+      ),
+    ],
+    verifiedStatus: "verified",
+    values: { startAge: 73 },
+  },
+  // Primary pages were not read directly for these figures.
+  foreignReporting: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [
+      src("https://www.irs.gov/businesses/comparison-of-form-8938-and-fbar-requirements"),
+      src("https://nottinghamcpa.com/guides/foreign-accounts-fbar-form-8938"),
+    ],
+    verifiedStatus: "secondary",
+    values: {
+      fbarThreshold: 10_000,
+      form8938Abroad: {
+        single: { yearEnd: 200_000, anyTime: 300_000 },
+        mfj: { yearEnd: 400_000, anyTime: 600_000 },
+      },
+    },
+  },
+} as const satisfies {
+  ordinaryBrackets: TaxTable<UsOrdinaryBracketValues>;
+  standardDeduction: TaxTable<UsStandardDeductionValues>;
+  longTermCapitalGains: TaxTable<UsLtcgValues>;
+  niit: TaxTable<UsNiitValues>;
+  feie: TaxTable<UsFeieValues>;
+  rmd: TaxTable<UsRmdValues>;
+  foreignReporting: TaxTable<UsForeignReportingValues>;
+};
+
+/** Figures deliberately not encoded because the research could not verify them. */
+export const UNVERIFIED_OMITTED = [
+  "UK employee NI thresholds/rates (encode after re-check against GOV.UK NI page)",
+  "UK savings interest rates",
+  "UK Marriage Allowance amount",
+  "US MFS ordinary income brackets",
+  "US age-65+ senior deduction amount and phase-out",
+  "US RMD age 75 from 2033",
+] as const;
+
+export type TaxYearKey = "2026/27" | "2026";
+
+export const UK_TAX_TABLES: Readonly<Record<"2026/27", typeof UK_TAX_2026_27>> = {
+  "2026/27": UK_TAX_2026_27,
+};
+export const US_TAX_TABLES: Readonly<Record<"2026", typeof US_TAX_2026>> = {
+  "2026": US_TAX_2026,
+};
+
+/** Returns UK tables for a tax year (e.g. "2026/27"), or undefined if not configured. */
+export function getUkTaxTables(taxYear: string): typeof UK_TAX_2026_27 | undefined {
+  return (UK_TAX_TABLES as Record<string, typeof UK_TAX_2026_27>)[taxYear];
+}
+
+/** Returns US tables for a tax year (e.g. "2026"), or undefined if not configured. */
+export function getUsTaxTables(taxYear: string): typeof US_TAX_2026 | undefined {
+  return (US_TAX_TABLES as Record<string, typeof US_TAX_2026>)[taxYear];
+}
