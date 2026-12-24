@@ -2,7 +2,7 @@
 // Only VERIFIED figures are encoded in headline tables; SECONDARY figures live in
 // tables flagged `verifiedStatus: "secondary"`; UNVERIFIED figures are omitted (see `omitted`).
 
-export type VerifiedStatus = "verified" | "secondary";
+export type VerifiedStatus = "verified" | "secondary" | "unverified";
 
 export type TaxSource = {
   url: string;
@@ -200,6 +200,24 @@ export const US_TAX_2026 = {
       ],
     },
   },
+  // ASSUMPTION (UNVERIFIED): MFS 10-35% thresholds are half the MFJ thresholds and the 37%
+  // threshold is half of MFJ's, which matches the statutory structure but was not read from
+  // IRS primary sources. Confirm against the IRS 2026 inflation release before relying on it.
+  ordinaryBracketsMfsAssumed: {
+    taxYear: "2026",
+    jurisdiction: "US",
+    sources: [IRS_2026],
+    verifiedStatus: "unverified",
+    values: [
+      { rate: 0.1, over: 0 },
+      { rate: 0.12, over: 12_400 },
+      { rate: 0.22, over: 50_400 },
+      { rate: 0.24, over: 105_700 },
+      { rate: 0.32, over: 201_775 },
+      { rate: 0.35, over: 256_225 },
+      { rate: 0.37, over: 384_350 },
+    ],
+  },
   standardDeduction: {
     taxYear: "2026",
     jurisdiction: "US",
@@ -267,6 +285,7 @@ export const US_TAX_2026 = {
   },
 } as const satisfies {
   ordinaryBrackets: TaxTable<UsOrdinaryBracketValues>;
+  ordinaryBracketsMfsAssumed: TaxTable<readonly UsBracket[]>;
   standardDeduction: TaxTable<UsStandardDeductionValues>;
   longTermCapitalGains: TaxTable<UsLtcgValues>;
   niit: TaxTable<UsNiitValues>;
@@ -280,7 +299,7 @@ export const UNVERIFIED_OMITTED = [
   "UK employee NI after State Pension age",
   "UK savings interest rates",
   "UK Marriage Allowance amount",
-  "US MFS ordinary income brackets",
+  "US MFS ordinary income brackets (encoded only as ordinaryBracketsMfsAssumed, unverified)",
   "US age-65+ senior deduction amount and phase-out",
   "US RMD age 75 from 2033",
 ] as const;
