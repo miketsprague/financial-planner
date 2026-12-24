@@ -47,9 +47,8 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
 
 ## What Is In Progress / Next
 
-- ⏳ Optional: remove now-superseded legacy specs (`epic-1-quick-start-onboarding.spec.md`,
-  `inflation-adjusted-projections.spec.md`, `configurable-income-replacement-ratio.spec.md`,
-  `quick-start-input-editing.spec.md`, `projection-initial-balance.spec.md`) once the team is
+- ⏳ Optional: remove now-superseded legacy specs (`inflation-adjusted-projections.spec.md`,
+  `configurable-income-replacement-ratio.spec.md`, `projection-initial-balance.spec.md`) once the team is
   confident no reference to the old model remains
 - ⏳ en-US locale copy (currently falls back to en-GB strings; US product/filing names are already
   retained regardless of interface language)
@@ -63,8 +62,6 @@ Nothing currently blocked.
 | Spec                                            | Status                               |
 | ----------------------------------------------- | ------------------------------------ |
 | `us-uk-personal-planner.spec.md`                | Implemented                          |
-| `epic-1-quick-start-onboarding.spec.md`         | Superseded — implementation replaced |
 | `inflation-adjusted-projections.spec.md`        | Superseded — implementation replaced |
 | `configurable-income-replacement-ratio.spec.md` | Superseded — implementation replaced |
-| `quick-start-input-editing.spec.md`             | Superseded — implementation replaced |
 | `projection-initial-balance.spec.md`            | Superseded — implementation replaced |

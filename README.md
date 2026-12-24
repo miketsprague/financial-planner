@@ -26,6 +26,13 @@ A US citizen living in the UK (or anyone with accounts and benefits in both coun
 - Data that stays in the browser and is portable as a JSON file — no accounts, no server, no
   analytics.
 
+## Not Yet Modelled
+
+Tax, couples, the retirement number, and scenarios are **not yet modelled**. Projections use
+take-home (after-tax) income as entered, a single person, and a single plan; no tax is calculated.
+Cross-border tax topics in the guide are educational reminders only. The spec's "last fact-checked"
+date (9 August 2026) covers the spec text and its sources only, not the figures a user enters.
+
 This is educational software, not a tax return, regulated recommendation, or replacement for a
 cross-border professional. See the in-app disclaimer, always visible in the page footer.
 

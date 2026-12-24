@@ -1,7 +1,7 @@
 # US–UK Personal Financial Planner
 
 **Status:** Ready — revised after independent adversarial review  
-**Last fact-checked:** 9 August 2026
+**Last fact-checked:** 9 August 2026 (spec text and sources only; figures are not re-verified automatically and may be out of date)
 
 ## Background
 
@@ -246,9 +246,9 @@ user to buy, sell, claim, contribute, or file.
 - The rebuild uses a new `localStorage` key and a versioned single-plan envelope. Legacy plan arrays
   remain untouched but are not interpreted as the new model; the example plan is shown on first use.
 - The new spec supersedes the quick-start projection, assumptions panel, plan manager, and the prior
-  calculation model described by `epic-1-quick-start-onboarding.spec.md`,
-  `inflation-adjusted-projections.spec.md`, `configurable-income-replacement-ratio.spec.md`,
-  `quick-start-input-editing.spec.md`, and `projection-initial-balance.spec.md`.
+  calculation model described by `inflation-adjusted-projections.spec.md`,
+  `configurable-income-replacement-ratio.spec.md`, and `projection-initial-balance.spec.md`. The
+  earlier quick-start onboarding and input-editing specs have been removed.
 - Legacy files may be removed once equivalent new tests pass. README, architecture, glossary, and
   project context must be updated with the new model.
 
