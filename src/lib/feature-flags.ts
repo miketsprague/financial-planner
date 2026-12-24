@@ -18,3 +18,10 @@ export function isHouseholdEnabled(
 ): boolean {
   return value === "true";
 }
+
+/** Wrapper tax / gross-to-net withdrawal UI is hidden unless NEXT_PUBLIC_FF_WRAPPER_TAX is "true". */
+export function isWrapperTaxEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_WRAPPER_TAX,
+): boolean {
+  return value === "true";
+}

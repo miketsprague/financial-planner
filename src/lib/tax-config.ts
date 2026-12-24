@@ -57,6 +57,18 @@ export type UkNiValues = {
 };
 export type UkIsaValues = { annualLimit: number };
 
+export type UkPensionValues = {
+  /** Share of a UK pension pot that can be taken as a tax-free lump sum. */
+  taxFreeLumpSumRate: number;
+  /** Lump Sum Allowance (lifetime cap on UK tax-free lump sums). */
+  lumpSumAllowance: number;
+};
+export type UkPensionAccessValues = {
+  minimumAccessAge: number;
+  /** Age from 6 April 2028; UNVERIFIED. */
+  minimumAccessAgeFrom2028: number;
+};
+
 export type UsFilingStatus = "single" | "mfj" | "mfs" | "hoh";
 export type UsBracket = { rate: number; over: number };
 export type UsOrdinaryBracketValues = {
@@ -163,6 +175,28 @@ export const UK_TAX_2026_27 = {
     verifiedStatus: "verified",
     values: { annualLimit: 20_000 },
   },
+  // SECONDARY: figures taken from the issue #82 research (PR #88); the gov.uk pages were not read directly.
+  pension: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [
+      src("https://www.gov.uk/tax-on-your-private-pension/lump-sum-allowance"),
+    ],
+    verifiedStatus: "secondary",
+    values: { taxFreeLumpSumRate: 0.25, lumpSumAllowance: 268_275 },
+  },
+  // UNVERIFIED: the 57 from 6 April 2028 rise and the current 55 were not confirmed against a primary source.
+  pensionAccess: {
+    taxYear: "2026/27",
+    jurisdiction: "UK",
+    sources: [
+      src(
+        "https://www.gov.uk/personal-pensions-your-rights/when-you-can-take-your-pension",
+      ),
+    ],
+    verifiedStatus: "unverified",
+    values: { minimumAccessAge: 55, minimumAccessAgeFrom2028: 57 },
+  },
 } as const satisfies {
   incomeTax: TaxTable<UkIncomeTaxValues>;
   capitalGainsTax: TaxTable<UkCgtValues>;
@@ -170,6 +204,8 @@ export const UK_TAX_2026_27 = {
   savings: TaxTable<UkSavingsValues>;
   employeeNi: TaxTable<UkNiValues>;
   isa: TaxTable<UkIsaValues>;
+  pension: TaxTable<UkPensionValues>;
+  pensionAccess: TaxTable<UkPensionAccessValues>;
 };
 
 export const US_TAX_2026 = {
@@ -302,6 +338,8 @@ export const UNVERIFIED_OMITTED = [
   "US MFS ordinary income brackets (encoded only as ordinaryBracketsMfsAssumed, unverified)",
   "US age-65+ senior deduction amount and phase-out",
   "US RMD age 75 from 2033",
+  "US 10% early-distribution penalty before age 59½",
+  "US RMD divisor (Uniform Lifetime Table)",
 ] as const;
 
 export type TaxYearKey = "2026/27" | "2026";
