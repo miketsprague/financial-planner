@@ -1,4 +1,4 @@
-import { getUkTaxTables, UK_TAX_2026_27 } from "./tax-config";
+import { getUkTaxTables, UK_TAX_2026_27, type UkNiValues } from "./tax-config";
 
 export type UkTaxTables = typeof UK_TAX_2026_27;
 
@@ -9,14 +9,7 @@ export type UkIncomeInput = {
   dividends?: number;
 };
 
-/** Employee NI parameters. Not in the verified tax tables, so callers must supply them. */
-export type EmployeeNiConfig = {
-  weeklyPrimaryThreshold: number;
-  weeklyUpperEarningsLimit: number;
-  mainRate: number;
-  upperRate: number;
-  weeksPerYear?: number;
-};
+export type EmployeeNiConfig = UkNiValues & { weeksPerYear?: number };
 
 export type UkIncomeTaxResult = {
   personalAllowance: number;
@@ -26,8 +19,7 @@ export type UkIncomeTaxResult = {
   incomeTax: number;
   savingsTax: number;
   dividendTax: number;
-  /** null when no verified NI config was supplied. */
-  employeeNi: number | null;
+  employeeNi: number;
   totalTax: number;
   marginalRate: number;
 };
@@ -153,7 +145,7 @@ function computeTax(
 
 /**
  * Calculates UK income tax for one tax year from the config tables.
- * NI is only computed when `ni` is supplied (no verified NI figures are in the tables).
+ * Employee NI is charged on `nonSavings` (treated as earnings) using the config table unless `ni` overrides it.
  * marginalRate is the effect on total tax of an extra £1 of (measured over £2, as the taper steps per £2) non-savings income.
  */
 export function calculateUkIncomeTax(
@@ -163,7 +155,10 @@ export function calculateUkIncomeTax(
   const tables = getUkTaxTables(options.taxYear ?? "2026/27");
   if (!tables) throw new Error(`No UK tax tables for ${options.taxYear}`);
   const base = computeTax(input, tables);
-  const ni = options.ni ? employeeNi(input.nonSavings, options.ni) : null;
+  const ni = employeeNi(
+    input.nonSavings,
+    options.ni ?? tables.employeeNi.values,
+  );
   const sumTax = (r: typeof base) => r.incomeTax + r.savingsTax + r.dividendTax;
   const bumped = computeTax(
     { ...input, nonSavings: input.nonSavings + 2 },
@@ -172,7 +167,7 @@ export function calculateUkIncomeTax(
   return {
     ...base,
     employeeNi: ni,
-    totalTax: sumTax(base) + (ni ?? 0),
+    totalTax: sumTax(base) + ni,
     marginalRate: Math.round((sumTax(bumped) - sumTax(base)) * 5e5) / 1e6,
   };
 }

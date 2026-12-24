@@ -13,14 +13,17 @@ const allTables = [
 ];
 
 describe("tax config tables", () => {
-  it.each(allTables)("%s has taxYear, sources with URL and access date", (_name, table) => {
-    expect(table.taxYear).toMatch(/^\d{4}(\/\d{2})?$/);
-    expect(table.sources.length).toBeGreaterThan(0);
-    for (const s of table.sources) {
-      expect(s.url).toMatch(/^https:\/\//);
-      expect(s.accessedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    }
-  });
+  it.each(allTables)(
+    "%s has taxYear, sources with URL and access date",
+    (_name, table) => {
+      expect(table.taxYear).toMatch(/^\d{4}(\/\d{2})?$/);
+      expect(table.sources.length).toBeGreaterThan(0);
+      for (const s of table.sources) {
+        expect(s.url).toMatch(/^https:\/\//);
+        expect(s.accessedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
+    },
+  );
 
   it("keys each year's tables by their own taxYear", () => {
     for (const [key, tables] of Object.entries(UK_TAX_TABLES)) {
@@ -32,7 +35,9 @@ describe("tax config tables", () => {
   });
 
   it("only flags the foreign reporting table as secondary", () => {
-    const secondary = allTables.filter(([, t]) => t.verifiedStatus !== "verified");
+    const secondary = allTables.filter(
+      ([, t]) => t.verifiedStatus !== "verified",
+    );
     expect(secondary.map(([n]) => n)).toEqual(["foreignReporting"]);
   });
 
@@ -52,8 +57,13 @@ describe("tax config tables", () => {
     expect(us.niit.values.magiThreshold.mfs).toBe(125_000);
     expect(us.feie.values.exclusionLimit).toBe(132_900);
     expect(us.rmd.values.startAge).toBe(73);
-    for (const b of [us.ordinaryBrackets.values.single, us.ordinaryBrackets.values.mfj]) {
-      expect(b.map((x) => x.over)).toEqual([...b.map((x) => x.over)].sort((x, y) => x - y));
+    for (const b of [
+      us.ordinaryBrackets.values.single,
+      us.ordinaryBrackets.values.mfj,
+    ]) {
+      expect(b.map((x) => x.over)).toEqual(
+        [...b.map((x) => x.over)].sort((x, y) => x - y),
+      );
     }
   });
 

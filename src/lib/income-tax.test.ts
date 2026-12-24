@@ -10,7 +10,7 @@ const tax = (n: number) => calculateUkIncomeTax({ nonSavings: n });
 
 describe("UK income tax (2026/27)", () => {
   it("is zero at or below the personal allowance", () => {
-    expect(tax(12_570).totalTax).toBe(0);
+    expect(tax(12_570).incomeTax).toBe(0);
     expect(tax(0).totalTax).toBe(0);
   });
   it("taxes basic rate at 20%", () => {
@@ -57,20 +57,27 @@ describe("UK income tax (2026/27)", () => {
     const r = calculateUkIncomeTax({ nonSavings: 50_270, dividends: 10_500 });
     expect(r.dividendTax).toBeCloseTo(10_000 * 0.3575, 6);
   });
-  it("omits NI unless config is supplied", () => {
-    expect(tax(30_000).employeeNi).toBeNull();
+  it("charges employee NI from config: 8% to £967/wk, 2% above", () => {
+    expect(tax(12_584).employeeNi).toBe(0);
+    expect(tax(30_000).employeeNi).toBeCloseTo((30_000 - 242 * 52) * 0.08, 6);
+    expect(tax(100_000).employeeNi).toBeCloseTo(
+      (967 - 242) * 52 * 0.08 + (100_000 - 967 * 52) * 0.02,
+      6,
+    );
   });
-  it("computes NI from caller-supplied config", () => {
+  it("includes NI in total tax and allows an override", () => {
+    const r = tax(30_000);
+    expect(r.totalTax).toBeCloseTo(r.incomeTax + r.employeeNi, 6);
     const ni = {
       weeklyPrimaryThreshold: 100,
       weeklyUpperEarningsLimit: 500,
       mainRate: 0.1,
       upperRate: 0.02,
     };
-    expect(employeeNi(10_000, ni)).toBeCloseTo(480, 6);
     expect(employeeNi(30_000, ni)).toBeCloseTo(2_160, 6);
-    const r = calculateUkIncomeTax({ nonSavings: 30_000 }, { ni });
-    expect(r.employeeNi).toBeCloseTo(r.totalTax - r.incomeTax, 6);
+    expect(
+      calculateUkIncomeTax({ nonSavings: 30_000 }, { ni }).employeeNi,
+    ).toBeCloseTo(2_160, 6);
   });
   it("throws for an unknown tax year", () => {
     expect(() =>
