@@ -152,7 +152,10 @@ path equals the deterministic projection exactly.
 Stored plan inputs and all projection arithmetic are **nominal**. `todaysMoneyValue()`
 (`src/lib/calculations.ts`) divides a nominal projected balance by cumulative inflation from the
 current age, purely for the dashboard chart's "today's money" display toggle. The toggle never
-changes the underlying projection.
+changes the underlying projection. Real returns are derived from nominal ones (`realReturn()`).
+With the opt-in `separateInflationPaths` assumption, UK CPI (`inflationRate`) and US CPI
+(`usInflationRate`) apply to GBP and USD amounts respectively; the deflator is the reporting
+currency's CPI. See `docs/architecture.md`.
 
 ---
 

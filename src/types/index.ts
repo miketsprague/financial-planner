@@ -82,8 +82,15 @@ export type Benefit = {
 };
 
 export type Assumptions = {
-  /** Annual fraction, e.g. 0.025 for 2.5%. */
+  /** Annual fraction, e.g. 0.025 for 2.5%. UK CPI; also the US rate unless separate paths are enabled. */
   inflationRate: number;
+  /** US CPI annual fraction. Only used when `separateInflationPaths` is true. */
+  usInflationRate?: number;
+  /**
+   * Off by default. When true, GBP amounts inflate at `inflationRate` (UK CPI), USD amounts at
+   * `usInflationRate`, and today's-money values deflate by the reporting currency's CPI.
+   */
+  separateInflationPaths?: boolean;
   /** Annual standard deviation used by the Monte Carlo simulation, 0–0.6. */
   returnVolatility: number;
   /** Positive GBP value of one USD, user-supplied. */

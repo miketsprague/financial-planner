@@ -137,6 +137,10 @@ function isAssumptions(value: unknown): value is Assumptions {
   return (
     isRecord(value) &&
     isFiniteNumber(value.inflationRate) &&
+    (value.usInflationRate === undefined ||
+      isFiniteNumber(value.usInflationRate)) &&
+    (value.separateInflationPaths === undefined ||
+      typeof value.separateInflationPaths === "boolean") &&
     isFiniteNumber(value.returnVolatility) &&
     isFiniteNumber(value.gbpPerUsd) &&
     isFiniteNumber(value.simulationRuns)
@@ -188,8 +192,7 @@ export function serializePlanEnvelope(plan: Plan): string {
 }
 
 export type ParseResult =
-  | { ok: true; plan: Plan }
-  | { ok: false; error: string };
+  { ok: true; plan: Plan } | { ok: false; error: string };
 
 /**
  * Parse and validate a JSON string as a plan envelope. Invalid or
