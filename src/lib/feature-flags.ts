@@ -46,3 +46,10 @@ export function isIncomeGrowthEnabled(
 ): boolean {
   return value === "true";
 }
+
+/** Scenario comparison UI is hidden unless NEXT_PUBLIC_FF_SCENARIOS is "true". */
+export function isScenariosEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_SCENARIOS,
+): boolean {
+  return value === "true";
+}
