@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   isHouseholdEnabled,
+  isIncomeGrowthEnabled,
   isStateBenefitsEnabled,
   isWrapperTaxEnabled,
 } from "./feature-flags";
@@ -28,5 +29,13 @@ describe("isStateBenefitsEnabled", () => {
     expect(isStateBenefitsEnabled(undefined)).toBe(false);
     expect(isStateBenefitsEnabled("1")).toBe(false);
     expect(isStateBenefitsEnabled("true")).toBe(true);
+  });
+});
+
+describe("isIncomeGrowthEnabled", () => {
+  it("is off unless explicitly 'true'", () => {
+    expect(isIncomeGrowthEnabled(undefined)).toBe(false);
+    expect(isIncomeGrowthEnabled("1")).toBe(false);
+    expect(isIncomeGrowthEnabled("true")).toBe(true);
   });
 });

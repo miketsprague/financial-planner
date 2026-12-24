@@ -203,6 +203,18 @@ For every age:
 The initial age point represents one full planning year and explicitly exposes its cash flows; the
 chart therefore starts with today's opening balance and its closing balance.
 
+### Income growth and employer pension contributions (issue #74, flag `NEXT_PUBLIC_FF_INCOME_GROWTH`, off by default)
+
+- `src/lib/income-growth.ts` provides pure estimators: compound nominal salary growth, UK
+  auto-enrolment contributions (rates applied to the qualifying-earnings band) and US 401(k)
+  employer match (match rate up to a salary-share cap, bounded by the elective deferral and annual
+  additions limits). `projectEmploymentIncome` returns per-year salary and contributions.
+- Employer scheme terms (match %, cap, contribution rates) are user inputs. Statutory figures are
+  year-keyed in `tax-config.ts`: UK auto-enrolment is `secondary` and the 2026 401(k) limits are
+  `unverified` until confirmed against gov.uk / IRS primary sources. Catch-up contributions are not modelled.
+- Wiring these estimators into the projection to replace the flat nominal take-home is behind the
+  flag and is a follow-up; the default projection is unchanged.
+
 ### Monte Carlo
 
 - Each annual path applies one normally distributed market shock to account expected returns using a

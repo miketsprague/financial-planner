@@ -389,6 +389,49 @@ export const US_TAX_2026 = {
   foreignReporting: TaxTable<UsForeignReportingValues>;
 };
 
+export type UkAutoEnrolmentValues = {
+  qualifyingEarningsLower: number;
+  qualifyingEarningsUpper: number;
+  minimumEmployerRate: number;
+  minimumTotalRate: number;
+};
+export type Us401kValues = {
+  electiveDeferralLimit: number;
+  annualAdditionsLimit: number;
+};
+
+// SECONDARY: statutory auto-enrolment minimums and qualifying-earnings band as last known (unchanged
+// since 2014/15 rates / 2024/25 band); gov.uk could not be read directly, so confirm before relying on it.
+export const UK_AUTO_ENROLMENT_2026_27 = {
+  taxYear: "2026/27",
+  jurisdiction: "UK",
+  sources: [
+    src(
+      "https://www.gov.uk/workplace-pensions/what-you-your-employer-and-the-government-pay",
+    ),
+  ],
+  verifiedStatus: "secondary",
+  values: {
+    qualifyingEarningsLower: 6_240,
+    qualifyingEarningsUpper: 50_270,
+    minimumEmployerRate: 0.03,
+    minimumTotalRate: 0.08,
+  },
+} as const satisfies TaxTable<UkAutoEnrolmentValues>;
+
+// UNVERIFIED: 2026 limits recalled from IRS Notice 2025-67; the IRS page could not be read directly.
+export const US_401K_2026 = {
+  taxYear: "2026",
+  jurisdiction: "US",
+  sources: [
+    src(
+      "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-401k-and-profit-sharing-plan-contribution-limits",
+    ),
+  ],
+  verifiedStatus: "unverified",
+  values: { electiveDeferralLimit: 24_500, annualAdditionsLimit: 72_000 },
+} as const satisfies TaxTable<Us401kValues>;
+
 /** Figures deliberately not encoded because the research could not verify them. */
 export const UNVERIFIED_OMITTED = [
   "UK employee NI after State Pension age",
@@ -399,6 +442,8 @@ export const UNVERIFIED_OMITTED = [
   "US RMD age 75 from 2033",
   "US 10% early-distribution penalty before age 59½",
   "US RMD divisor (Uniform Lifetime Table)",
+  "Employer match formulas and catch-up contributions (match % and cap are user-supplied; catch-up limits not encoded)",
+  "UK auto-enrolment and 401(k) figures are encoded but flagged secondary/unverified pending primary-source confirmation",
   "UK State Pension deferral uplift rate (supplied by the user if modelled)",
   "US Social Security claiming-age adjustment factors, PIA bend points and totalisation (benefit at claim age is user-supplied)",
 ] as const;
