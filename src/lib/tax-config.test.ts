@@ -34,11 +34,14 @@ describe("tax config tables", () => {
     }
   });
 
-  it("only flags the foreign reporting table as secondary", () => {
-    const secondary = allTables.filter(
+  it("only flags foreign reporting as secondary and assumed MFS brackets as unverified", () => {
+    const flagged = allTables.filter(
       ([, t]) => t.verifiedStatus !== "verified",
     );
-    expect(secondary.map(([n]) => n)).toEqual(["foreignReporting"]);
+    expect(flagged.map(([n, t]) => [n, t.verifiedStatus])).toEqual([
+      ["ordinaryBracketsMfsAssumed", "unverified"],
+      ["foreignReporting", "secondary"],
+    ]);
   });
 
   it("encodes verified UK 2026/27 headline figures", () => {
