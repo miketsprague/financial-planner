@@ -20,7 +20,7 @@ const DEFAULT_SIMULATION_RUNS = 1000;
  * stream of numbers in [0, 1) from an integer seed so that Monte Carlo runs
  * are explainable and repeatable in tests (spec: "Monte Carlo").
  */
-function createRng(seed: number): () => number {
+export function createRng(seed: number): () => number {
   let state = seed >>> 0;
   return function next(): number {
     state = (state + 0x6d2b79f5) | 0;
@@ -31,7 +31,7 @@ function createRng(seed: number): () => number {
 }
 
 /** Standard normal sample via the Box–Muller transform. */
-function nextGaussian(rng: () => number): number {
+export function nextGaussian(rng: () => number): number {
   let u = 0;
   let v = 0;
   while (u === 0) u = rng();

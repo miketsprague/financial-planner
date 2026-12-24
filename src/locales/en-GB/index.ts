@@ -33,6 +33,23 @@ const enGB = {
     noAccounts: "Add an account below to see your plan take shape.",
   },
 
+  yourNumber: {
+    title: "Your number",
+    requiredPot: "Pot needed at retirement",
+    projected: "Projected balance at retirement",
+    surplus: "Surplus",
+    gap: "Gap",
+    successAtNumber: "Chance of success at this number",
+    threshold: "Target success threshold",
+    ruleOfThumb: "Rule-of-thumb cross-check",
+    rule4: "4% rule",
+    rule35: "3.5% rule",
+    todaysMoney: "All figures are in today's money.",
+    taxNotice:
+      "Tax is not yet modelled: figures are before income tax, capital gains tax and any pension tax rules.",
+    unavailable: "We couldn't calculate a number for this plan.",
+  },
+
   chart: {
     title: "Balance over time",
     ageLabel: "Age",

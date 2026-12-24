@@ -10,6 +10,8 @@ import {
   getBalanceAtRetirement,
 } from "@/components/dashboard/DashboardMetrics";
 import { ProjectionChart } from "@/components/dashboard/ProjectionChart";
+import { YourNumberCard } from "@/components/dashboard/YourNumberCard";
+import { useRequiredPortfolioFlag } from "@/hooks/useRequiredPortfolioFlag";
 import { InsightsPanel } from "@/components/dashboard/InsightsPanel";
 import { ProfileSection } from "@/components/profile/ProfileSection";
 import { CashFlowSection } from "@/components/cash-flow/CashFlowSection";
@@ -41,6 +43,7 @@ export default function Home() {
     resetToExample,
   } = usePlanState();
 
+  const showYourNumber = useRequiredPortfolioFlag();
   const { projection, monteCarlo } = useProjection(plan);
   const insights = computeInsights(plan, monteCarlo);
   const netWorth = computeNetWorth(plan);
@@ -93,6 +96,14 @@ export default function Home() {
           successProbability={monteCarlo.successProbability}
           balanceAtRetirement={balanceAtRetirement}
         />
+
+        {showYourNumber && (
+          <YourNumberCard
+            strings={strings}
+            plan={plan}
+            balanceAtRetirement={balanceAtRetirement}
+          />
+        )}
 
         <ProjectionChart
           strings={strings}
