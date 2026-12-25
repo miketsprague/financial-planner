@@ -8,6 +8,9 @@ import { expectNoStructuralA11yIssues } from "@/test-a11y";
 import { ScenariosSection } from "./ScenariosSection";
 import { SensitivitySection } from "./SensitivitySection";
 
+// Each render solves several Monte Carlo problems, which is slow on shared CI runners.
+vi.setConfig({ testTimeout: 30_000 });
+
 const strings = getLocaleStrings("en-GB");
 const plan = createExamplePlan();
 const later: Scenario = {

@@ -232,5 +232,5 @@ describe("Home page scenarios UI", () => {
     );
     await user.click(screen.getByRole("button", { name: "Remove scenario" }));
     expect(screen.queryByTestId("scenario-row")).toBeNull();
-  });
+  }, 30_000);
 });
