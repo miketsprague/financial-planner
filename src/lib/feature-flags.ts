@@ -92,3 +92,14 @@ export function isHeadlineV2Enabled(
 ): boolean {
   return value === "true";
 }
+
+/**
+ * Tax-aware "Your number" is hidden unless NEXT_PUBLIC_FF_TAX_AWARE_SOLVER is "true". When on
+ * (with the headline V2 hero), the headline pot funds retirement spending after UK/US tax,
+ * honours the household's MFJ/MFS election and is labelled "after tax".
+ */
+export function isTaxAwareSolverEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_TAX_AWARE_SOLVER,
+): boolean {
+  return value === "true";
+}

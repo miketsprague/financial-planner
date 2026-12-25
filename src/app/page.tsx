@@ -5,7 +5,10 @@ import { getLocaleStrings } from "@/locales";
 import { usePlanState } from "@/hooks/usePlanState";
 import { useProjection } from "@/hooks/useProjection";
 import { todaysMoneyInflationRate } from "@/lib/calculations";
-import { isHeadlineV2Enabled } from "@/lib/feature-flags";
+import {
+  isHeadlineV2Enabled,
+  isTaxAwareSolverEnabled,
+} from "@/lib/feature-flags";
 import { computeHeadlineFigures, type HeadlineBasis } from "@/lib/headline";
 import { annualSavingsForPlan, netWorthForPlan } from "@/lib/plan-engine";
 import { householdRetirementAge, isValidHousehold } from "@/lib/household";
@@ -36,6 +39,7 @@ import { Disclaimer } from "@/components/layout/Disclaimer";
 
 const strings = getLocaleStrings("en-GB");
 const headlineV2 = isHeadlineV2Enabled();
+const taxAwareSolver = isTaxAwareSolverEnabled();
 
 export default function Home() {
   const {
@@ -121,6 +125,7 @@ export default function Home() {
             plan={plan}
             balanceAtRetirement={balanceAtRetirement}
             planSuccessProbability={monteCarlo.successProbability}
+            taxAware={taxAwareSolver}
             basis={basis}
             onBasisChange={setBasis}
           />

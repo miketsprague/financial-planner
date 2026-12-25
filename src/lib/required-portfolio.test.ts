@@ -94,6 +94,26 @@ describe("solveRequiredPortfolio", () => {
   });
 });
 
+describe("solveRequiredPortfolio withdrawalGrossUp", () => {
+  it("raises the required pot and rule-of-thumb figures when withdrawals are grossed up", () => {
+    const base = solveRequiredPortfolio(plan())!;
+    const grossed = solveRequiredPortfolio(plan(), {
+      withdrawalGrossUp: 1.25,
+    })!;
+    expect(grossed.requiredPot).toBeGreaterThan(base.requiredPot);
+    expect(grossed.rule4Percent).toBeCloseTo(base.rule4Percent * 1.25, 6);
+  });
+
+  it("ignores gross-ups of 1 or below and non-finite values", () => {
+    const base = solveRequiredPortfolio(plan())!;
+    for (const g of [1, 0.5, Number.NaN]) {
+      expect(solveRequiredPortfolio(plan(), { withdrawalGrossUp: g })).toEqual(
+        base,
+      );
+    }
+  });
+});
+
 describe("resolveFlag", () => {
   it("is off by default and on only for exact 'true'", () => {
     expect(resolveFlag(undefined, null)).toBe(false);

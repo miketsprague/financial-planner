@@ -36,11 +36,16 @@ export type RequiredPortfolioResult = {
 export type SolveOptions = {
   threshold?: number;
   seed?: number;
+  /**
+   * Multiplier (>= 1) applied to every year's net withdrawal need (a negative net flow), so the
+   * pot also funds tax on withdrawals. Defaults to 1 (no tax), the legacy pre-tax behaviour.
+   */
+  withdrawalGrossUp?: number;
 };
 
 /**
  * Solve for the retirement pot (today's money) that reaches the success
- * threshold under seeded Monte Carlo. Tax is not modelled. Returns null for
+ * threshold under seeded Monte Carlo. Tax is not modelled unless `withdrawalGrossUp` is given. Returns null for
  * invalid plans/thresholds or when the threshold cannot be reached.
  */
 export function solveRequiredPortfolio(
@@ -110,6 +115,15 @@ export function solveRequiredPortfolio(
     }
   }
 
+  const grossUp =
+    Number.isFinite(options.withdrawalGrossUp) &&
+    (options.withdrawalGrossUp ?? 1) > 1
+      ? (options.withdrawalGrossUp as number)
+      : 1;
+  if (grossUp !== 1) {
+    netFlows = netFlows.map((flow) => (flow < 0 ? flow * grossUp : flow));
+  }
+
   const volatility = Number.isFinite(assumptions.returnVolatility)
     ? Math.min(0.6, Math.max(0, assumptions.returnVolatility))
     : 0;
@@ -173,8 +187,8 @@ export function solveRequiredPortfolio(
     requiredPot: high,
     successProbability: successAt(high),
     threshold,
-    rule4Percent: firstYearNeedToday / 0.04,
-    rule3_5Percent: firstYearNeedToday / 0.035,
+    rule4Percent: (firstYearNeedToday * grossUp) / 0.04,
+    rule3_5Percent: (firstYearNeedToday * grossUp) / 0.035,
     seed,
     runs,
   };

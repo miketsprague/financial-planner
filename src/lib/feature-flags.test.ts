@@ -4,6 +4,7 @@ import {
   resolveFlag,
   isCorrelatedMonteCarloEnabled,
   isHeadlineV2Enabled,
+  isTaxAwareSolverEnabled,
   isHouseholdEnabled,
   isIncomeGrowthEnabled,
   isRetirementSensitivityEnabled,
@@ -84,6 +85,14 @@ describe("isHeadlineV2Enabled", () => {
     expect(isHeadlineV2Enabled(undefined)).toBe(false);
     expect(isHeadlineV2Enabled("1")).toBe(false);
     expect(isHeadlineV2Enabled("true")).toBe(true);
+  });
+});
+
+describe("isTaxAwareSolverEnabled", () => {
+  it("is off by default and on only for 'true'", () => {
+    expect(isTaxAwareSolverEnabled(undefined)).toBe(false);
+    expect(isTaxAwareSolverEnabled("1")).toBe(false);
+    expect(isTaxAwareSolverEnabled("true")).toBe(true);
   });
 });
 
