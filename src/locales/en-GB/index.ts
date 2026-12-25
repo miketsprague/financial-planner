@@ -407,6 +407,75 @@ const enGB = {
     negativeNotAllowed: "Must be zero or greater",
   },
 
+  dualCurrency: {
+    title: "The same number in both currencies",
+    approx: "≈ {amount} at {rate} GBP per USD",
+    inGbp: "In pounds",
+    inUsd: "In dollars",
+    rateLabel: "Exchange rate (GBP per 1 USD)",
+    rateHint:
+      "Your assumption, not a live rate. Editing it updates the plan's exchange rate everywhere.",
+    rateInvalid:
+      "Enter a positive exchange rate to see this number in the other currency.",
+    unverifiedBadge: "Unverified exchange rate",
+    disclosureSummary: "About this conversion",
+    points: [
+      "The exchange rate is whatever you entered (the example plan's value is a placeholder). It is not fetched from a market source and has not been verified.",
+      "The number is solved in your reporting currency and shown in the other at this single fixed rate. Future exchange-rate moves are not applied to it.",
+      "The same rate values any accounts, benefits and spending held in the other currency, so changing it can also change the number itself.",
+    ],
+  },
+
+  survivor: {
+    title: "If one of you dies: what the survivor needs",
+    intro:
+      "A what-if, not a forecast. Pick who dies first, at what age, and how much of the household's spending carries on for the survivor.",
+    noHousehold:
+      "Add a partner in the household section to see the survivor case.",
+    invalidHousehold:
+      "The survivor case is hidden until both people's ages are in order.",
+    unavailable: "We couldn't calculate the survivor case for this plan.",
+    whoLabel: "Who dies first",
+    deathAgeLabel: "Age at death",
+    deathAgeHint: "Their own age. The survivor is alone from the year after.",
+    ratioLabel: "Spending the survivor keeps",
+    ratioHint:
+      "Share of household spending that continues, 0–100%. Also edited in the household section; your own assumption.",
+    numberLabel: "Pot the survivor path needs at retirement",
+    beforeTaxBadge: "Before tax",
+    afterTaxBadge: "After tax",
+    bothLive: "If you both reach your planning ages: {amount}",
+    verdictShort:
+      "If {name} dies at {age}, {survivor} would be {amount} short of this number.",
+    verdictAhead:
+      "If {name} dies at {age}, {survivor} would be {amount} ahead of this number.",
+    verdictNoBalance: "If {name} dies at {age}, {survivor} needs {number}.",
+    noSurvivorYears:
+      "At this age there are no years left for the survivor to plan for, so the survivor case equals a shorter plan.",
+    survivorYears:
+      "{survivor} would be on their own for {years} years, from age {age}.",
+    firstYearTitle: "First year on their own (today's money)",
+    spending: "Spending kept",
+    benefits: "State and other benefits",
+    topUp: "of which inherited extra",
+    grossWithdrawal: "Withdrawn from pots",
+    ukTax: "UK tax",
+    usTax: "US tax after UK credit",
+    filing:
+      "US filing status: single (was married filing jointly or separately)",
+    filingNone: "No US person among the survivors, so no US tax is applied.",
+    stillWorking:
+      "The survivor is still working that year, so tax on their earnings is not estimated.",
+    unverifiedTitle: "Some figures behind this are unverified",
+    unverified:
+      "The survivor tax uses figures flagged secondary or unverified (for example the foreign tax credit rules and the UK pension access age). Treat it as indicative and confirm with an adviser.",
+    verified: "Every tax table used for this case is verified.",
+    disclosureSummary: "What this assumes",
+    taxYears: "Tax tables used",
+    unverifiedBadge: "Contains unverified figures",
+    verifiedBadge: "Verified figures",
+  },
+
   household: {
     title: "Who is in the plan?",
     modeLabel: "Plan for",

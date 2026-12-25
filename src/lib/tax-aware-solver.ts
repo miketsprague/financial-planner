@@ -85,6 +85,20 @@ export const TAX_AWARE_ASSUMPTIONS: readonly string[] = [
   "State Pension is treated as US-taxable with a UK credit (conservative); Social Security is taxed in the UK only (treaty Art. 17(3)).",
 ];
 
+function weakestOf(
+  tables: readonly { verifiedStatus: VerifiedStatus }[],
+): VerifiedStatus {
+  return tables.reduce<VerifiedStatus>(
+    (w, t) => (RANK[t.verifiedStatus] > RANK[w] ? t.verifiedStatus : w),
+    "verified",
+  );
+}
+
+/** Wrapper used to tax withdrawals from an account type; `untaxed` for cash/property/other. */
+export function wrapperForAccountType(type: AccountType): Wrapper | "untaxed" {
+  return WRAPPER_BY_TYPE[type];
+}
+
 type Bucket = { person: 0 | 1; wrapper: Wrapper | "untaxed"; weight: number };
 
 type Person = {
@@ -192,7 +206,7 @@ type UsOutcome = { residualGbp: number; unverified: boolean };
 
 function usResidual(
   members: readonly PersonTax[],
-  status: "mfj" | "mfs",
+  status: "mfj" | "mfs" | "single",
   fx: number,
 ): UsOutcome {
   const sum = (f: (p: PersonTax) => number) =>
@@ -429,10 +443,7 @@ export function solveTaxAwareRequiredPortfolio(
     if (finalEval.applied === "mfs")
       used.push(US_TAX_2026.ordinaryBracketsMfsAssumed);
   }
-  const weakestStatus = used.reduce<VerifiedStatus>(
-    (w, t) => (RANK[t.verifiedStatus] > RANK[w] ? t.verifiedStatus : w),
-    "verified",
-  );
+  const weakestStatus = weakestOf(used);
 
   const rep = (gbp: number) => gbp * reportingFromGbp;
   const usApplies = finalEval.applied !== "none";
@@ -464,5 +475,118 @@ export function solveTaxAwareRequiredPortfolio(
       ? `UK ${TAX_AWARE_UK_YEAR} · US ${TAX_AWARE_US_YEAR}`
       : `UK ${TAX_AWARE_UK_YEAR}`,
     assumptions: TAX_AWARE_ASSUMPTIONS,
+  };
+}
+
+export type SingleFilerInput = {
+  /** Net spending wanted, GBP, today's money. */
+  spendingToday: number;
+  /** Gross benefit income, GBP, today's money. */
+  statePension: number;
+  socialSecurity: number;
+  otherBenefits: number;
+  age: number;
+  usPerson: boolean;
+  /** USD per GBP. */
+  usdPerGbp: number;
+  /** Balances (GBP) by wrapper; withdrawals are split in proportion. */
+  buckets: readonly { wrapper: Wrapper | "untaxed"; weight: number }[];
+};
+
+export type SingleFilerResult = {
+  /** GBP, today's money. */
+  grossWithdrawal: number;
+  ukTax: number;
+  usResidualTax: number;
+  totalTax: number;
+  /** Gross withdrawal over the net withdrawal need (>= 1). */
+  grossUpFactor: number;
+  usesUnverifiedFigures: boolean;
+  weakestStatus: VerifiedStatus;
+};
+
+/**
+ * One year's tax for a single person (UK income tax/CGT, plus US tax as a single filer with the
+ * UK tax credited when they are a US person), bisecting for the gross withdrawal that leaves
+ * `spendingToday` after tax. Same engines and simplifications as the household solver.
+ */
+export function solveSingleFilerYear(
+  input: SingleFilerInput,
+): SingleFilerResult {
+  const fx =
+    Number.isFinite(input.usdPerGbp) && input.usdPerGbp > 0
+      ? input.usdPerGbp
+      : 1;
+  const person: Person = {
+    usPerson: input.usPerson,
+    age: input.age,
+    statePension: nn(input.statePension),
+    socialSecurity: nn(input.socialSecurity),
+    otherBenefits: nn(input.otherBenefits),
+  };
+  const spending = nn(input.spendingToday);
+  const benefits =
+    person.statePension + person.socialSecurity + person.otherBenefits;
+  const allWeight = input.buckets.reduce((s, b) => s + nn(b.weight), 0);
+
+  const evaluate = (withdrawal: number) => {
+    const draws: Partial<Record<Wrapper, number>> = {};
+    for (const b of input.buckets) {
+      if (b.wrapper === "untaxed") continue;
+      const share = allWeight > 0 ? (withdrawal * nn(b.weight)) / allWeight : 0;
+      draws[b.wrapper] = (draws[b.wrapper] ?? 0) + share;
+    }
+    // With no recorded balances, treat the whole withdrawal as ordinary pension income.
+    if (allWeight === 0) draws.sipp = withdrawal;
+    const tax = taxPerson(person, draws, fx);
+    const us = input.usPerson ? usResidual([tax], "single", fx) : null;
+    return { tax, us };
+  };
+  const net = (w: number): number => {
+    const e = evaluate(w);
+    return benefits + w - e.tax.ukTax - (e.us?.residualGbp ?? 0);
+  };
+
+  let withdrawal = 0;
+  if (net(0) < spending) {
+    let hi = Math.max(1, spending);
+    for (let i = 0; i < 60 && net(hi) < spending; i++) hi *= 2;
+    let lo = 0;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      if (net(mid) >= spending) hi = mid;
+      else lo = mid;
+    }
+    withdrawal = hi;
+  }
+  const final = evaluate(withdrawal);
+  const usResidualTax = final.us?.residualGbp ?? 0;
+  const need = spending - benefits;
+  const used: { verifiedStatus: VerifiedStatus }[] = [UK_TAX_2026_27.incomeTax];
+  if (final.tax.usedWrappers.has("sipp"))
+    used.push(UK_TAX_2026_27.pension, UK_TAX_2026_27.pensionAccess);
+  if (final.tax.usedWrappers.has("gia"))
+    used.push(UK_TAX_2026_27.capitalGainsTax);
+  if (person.statePension > 0)
+    used.push(UK_STATE_PENSION_2026_27.newStatePension);
+  if (input.usPerson) {
+    used.push(
+      US_TAX_2026.ordinaryBrackets,
+      US_TAX_2026.standardDeduction,
+      US_TAX_2026.foreignTaxCredit,
+    );
+    if (final.tax.usedWrappers.has("gia"))
+      used.push(US_TAX_2026.longTermCapitalGains);
+  }
+  const weakestStatus = weakestOf(used);
+  return {
+    grossWithdrawal: withdrawal,
+    ukTax: final.tax.ukTax,
+    usResidualTax,
+    totalTax: final.tax.ukTax + usResidualTax,
+    grossUpFactor: need > 0 && withdrawal > need ? withdrawal / need : 1,
+    usesUnverifiedFigures:
+      weakestStatus !== "verified" || (final.us?.unverified ?? false),
+    weakestStatus,
   };
 }

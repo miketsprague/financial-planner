@@ -156,4 +156,19 @@ describe("HeadlineCard", () => {
       expect(screen.queryByTestId("tax-breakdown")).not.toBeInTheDocument();
     });
   });
+
+  it("hides the dual-currency block unless an FX handler is supplied", () => {
+    setup();
+    expect(screen.queryByTestId("dual-currency")).not.toBeInTheDocument();
+  });
+
+  it("shows the headline in both currencies and reports FX edits when enabled", () => {
+    const onGbpPerUsdChange = vi.fn();
+    setup({ onGbpPerUsdChange });
+    expect(screen.getByTestId("dual-currency")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(strings.dualCurrency.rateLabel), {
+      target: { value: "0.8" },
+    });
+    expect(onGbpPerUsdChange).toHaveBeenCalledWith(0.8);
+  });
 });
