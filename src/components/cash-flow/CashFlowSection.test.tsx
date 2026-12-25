@@ -42,4 +42,38 @@ describe("CashFlowSection", () => {
       currentSpending: { ...cashFlow.currentSpending, currency: "USD" },
     });
   });
+
+  it("shows a currency-labelled partner income only when provided, and reports edits", async () => {
+    const user = userEvent.setup();
+    const cashFlow = createExamplePlan().cashFlow;
+    const onPartner = vi.fn();
+    const { rerender } = render(
+      <CashFlowSection
+        strings={strings}
+        cashFlow={cashFlow}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      screen.queryByLabelText(strings.household.partnerIncome),
+    ).not.toBeInTheDocument();
+    rerender(
+      <CashFlowSection
+        strings={strings}
+        cashFlow={cashFlow}
+        onChange={vi.fn()}
+        partnerIncome={{
+          value: { amount: 20000, currency: "USD" },
+          onChange: onPartner,
+        }}
+      />,
+    );
+    const input = screen.getByLabelText(strings.household.partnerIncome);
+    expect(input.closest("div")).toHaveTextContent("USD");
+    await user.selectOptions(
+      screen.getAllByLabelText(strings.cashFlow.currency)[1],
+      "GBP",
+    );
+    expect(onPartner).toHaveBeenCalledWith({ amount: 20000, currency: "GBP" });
+  });
 });

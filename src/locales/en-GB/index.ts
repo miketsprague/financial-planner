@@ -23,6 +23,24 @@ const enGB = {
     data: "Import & export",
   },
 
+  layout: {
+    jumpTo: "Jump to",
+    nav: {
+      answer: "Your number",
+      people: "Who's in the plan",
+      cashFlow: "Income and cash flow",
+      accounts: "Accounts",
+      scenarios: "Compare scenarios",
+      assumptions: "Assumptions",
+      details: "Details",
+      calculation: "How this is calculated",
+    },
+    detailsTitle: "Details",
+    calculationTitle: "How this is calculated",
+    calculationIntro:
+      "Tax, exchange rate and assumptions behind the figures above.",
+  },
+
   dashboard: {
     title: "Dashboard",
     netWorth: "Net worth",
@@ -57,6 +75,7 @@ const enGB = {
   headline: {
     title: "Your number",
     requiredPotLabel: "Pot you need at retirement",
+    seeCalculation: "How is this calculated?",
     beforeTaxBadge: "Before tax",
     taxCaveatTitle: "This number is before tax",
     taxCaveat:
@@ -112,7 +131,7 @@ const enGB = {
       filingAuto: "automatic (lower tax)",
       filingCompare: "Residual US tax: jointly {mfj}, separately {mfs}.",
       filingNone:
-        'No one in the plan is marked as a US person, so no US tax is applied. If you are a US citizen or US tax resident, tick "US citizen or US tax resident" in Profile (and for a partner, in the Household section).',
+        'No one in the plan is marked as a US person, so no US tax is applied. If you are a US citizen or US tax resident, tick "US citizen or US tax resident" in "Who is in the plan?" (for each person).',
       unverifiedTitle: "Some figures behind this are unverified",
       unverified:
         "This after-tax number uses tax figures flagged secondary or unverified (for example the US married-filing-separately brackets, the foreign tax credit rules and the UK pension access age). Treat it as indicative and confirm with an adviser.",
@@ -158,7 +177,7 @@ const enGB = {
     usPerson: "US citizen or US tax resident",
     hints: {
       usPerson:
-        "US citizens owe US tax on worldwide income wherever they live. Tick this if you are one (most US-UK dual citizens are) so US tax is included. A partner is set in the Household section.",
+        "US citizens owe US tax on worldwide income wherever they live. Tick this if you are one (most US-UK dual citizens are) so US tax is included.",
       currentAge: "Your age today.",
       retirementAge:
         "The age you plan to stop earned income and contributions.",
@@ -177,7 +196,7 @@ const enGB = {
   },
 
   cashFlow: {
-    title: "Cash flow",
+    title: "Income and cash flow",
     takeHomeIncome: "Take-home income",
     takeHomeIncomeHint: "Annual income after tax and payroll deductions.",
     currentSpending: "Current living costs",
@@ -435,7 +454,7 @@ const enGB = {
     intro:
       "A what-if, not a forecast. Pick who dies first, at what age, and how much of the household's spending carries on for the survivor.",
     noHousehold:
-      "Add a partner to see the survivor case. The Household section lets you enter their age, accounts and US person status.",
+      'Add a partner to see the survivor case. The "Who is in the plan?" section lets you enter their age, accounts and US person status.',
     addPartner: "Add a partner",
     invalidHousehold:
       "The survivor case is hidden until both people's ages are in order.",
@@ -469,7 +488,7 @@ const enGB = {
     filing:
       "US filing status: single (was married filing jointly or separately)",
     filingNone:
-      'No survivor is marked as a US person, so no US tax is applied. Tick "US citizen or US tax resident" in Profile, or for a partner in the Household section.',
+      'No survivor is marked as a US person, so no US tax is applied. Tick "US citizen or US tax resident" for each person in "Who is in the plan?".',
     stillWorking:
       "The survivor is still working that year, so tax on their earnings is not estimated.",
     unverifiedTitle: "Some figures behind this are unverified",
@@ -508,8 +527,6 @@ const enGB = {
     retiresNow: "Already at retirement age",
     years: "years",
     partnerIncome: "Partner's take-home income (per year)",
-    primaryIncomeHint:
-      "Your own take-home income and the household's spending are entered under Cash flow below.",
     usPerson: "US citizen or US tax resident (citizen or green-card holder)",
     filingElection: "US filing election",
     filingOptions: {

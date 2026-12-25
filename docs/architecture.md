@@ -17,15 +17,19 @@ This document describes the US–UK personal planner model implemented from
 4. **Client-side only** — privacy-first; no data leaves the browser.
 5. **Static export** — deployed to GitHub Pages. No runtime Node.js server.
 
+## Page layout
+
+Top to bottom: headline answer block, jump links, inputs (who, income and cash flow, accounts, goals, benefits, scenarios, assumptions), details (chart, insights, survivor case, sensitivity), then a collapsed "How this is calculated" panel (tax, FX, assumptions), guide and data controls. See `specs/page-layout.spec.md`.
+
 ## Folder Structure
 
 ```
 src/
 ├── app/              # Next.js App Router — pages and layouts only
 ├── components/       # React UI components, grouped by feature domain
-│   ├── dashboard/        # Metrics, projection chart, insights panel
-│   ├── profile/          # Profile section (ages, currency)
-│   ├── cash-flow/        # Income/spending section
+│   ├── dashboard/        # Headline answer block (HeadlineCard), workings panel (HeadlineDetails), metrics, chart, insights
+│   ├── household/        # "Who is in the plan?" (PeopleSection: identical You/Partner cards)
+│   ├── cash-flow/        # Income (yours and partner's) and spending section
 │   ├── accounts/         # Account CRUD cards
 │   ├── goals/            # One-off future goal CRUD cards
 │   ├── benefits/          # State Pension / Social Security CRUD cards
@@ -36,6 +40,7 @@ src/
 │   └── ui/                # Reusable form fields, SectionCard, ConfirmDialog
 ├── hooks/            # Custom React hooks (use<Name> convention)
 │   ├── usePlanState.ts   # Owns the current Plan; persists (debounced 300 ms, flushed on pagehide)
+│   ├── useHeadlineSolve.ts # Solves the headline once for the answer block and the workings
 │   ├── useProjection.ts  # Memoised deterministic + Monte Carlo projection
 │   ├── useDebouncedValue.ts / useStagedResult.ts  # Keep slow calculations off the keystroke path
 ├── lib/              # Pure business logic (no React, no DOM)

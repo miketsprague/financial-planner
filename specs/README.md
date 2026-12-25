@@ -96,6 +96,7 @@ Add a `**Status:**` line at the top of each spec.
 | [scenario-comparison.spec.md](./scenario-comparison.spec.md)                                     | Implemented | Issue #85; engine only, UI pending                           |
 | [withdrawal-order.spec.md](./withdrawal-order.spec.md)                                           | Implemented | Issue #81; engine only, UI pending                           |
 | [input-behaviour.spec.md](./input-behaviour.spec.md)                                             | Implemented | Issue #139; responsive, blank-able, currency-labelled inputs |
+| [page-layout.spec.md](./page-layout.spec.md)                                                     | Implemented | Issue #139; answers first, inputs second, workings last      |
 | [inflation-adjusted-projections.spec.md](./inflation-adjusted-projections.spec.md)               | Superseded  | Replaced by the planner rebuild                              |
 | [projection-initial-balance.spec.md](./projection-initial-balance.spec.md)                       | Superseded  | Replaced by the planner rebuild                              |
 | [configurable-income-replacement-ratio.spec.md](./configurable-income-replacement-ratio.spec.md) | Superseded  | Replaced by the planner rebuild                              |

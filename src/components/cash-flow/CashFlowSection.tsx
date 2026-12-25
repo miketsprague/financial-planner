@@ -10,6 +10,11 @@ type CashFlowSectionProps = {
   strings: LocaleStrings;
   cashFlow: CashFlow;
   onChange: (changes: Partial<CashFlow>) => void;
+  /** Partner's income, shown in a household beside the user's own. */
+  partnerIncome?: {
+    value: MonetaryAmount;
+    onChange: (value: MonetaryAmount) => void;
+  };
 };
 
 const CURRENCY_OPTIONS: { value: Currency; label: string }[] = [
@@ -55,6 +60,7 @@ export function CashFlowSection({
   strings,
   cashFlow,
   onChange,
+  partnerIncome,
 }: CashFlowSectionProps) {
   const s = strings.cashFlow;
 
@@ -68,6 +74,15 @@ export function CashFlowSection({
           onChange={(takeHomeIncome) => onChange({ takeHomeIncome })}
           strings={strings}
         />
+        {partnerIncome && (
+          <MonetaryAmountFields
+            label={strings.household.partnerIncome}
+            hint={s.takeHomeIncomeHint}
+            value={partnerIncome.value}
+            onChange={partnerIncome.onChange}
+            strings={strings}
+          />
+        )}
         <MonetaryAmountFields
           label={s.currentSpending}
           hint={s.currentSpendingHint}

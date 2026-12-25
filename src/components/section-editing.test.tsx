@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AccountsSection } from "./accounts/AccountsSection";
 import { BenefitsSection } from "./benefits/BenefitsSection";
-import { ProfileSection } from "./profile/ProfileSection";
 import { AssumptionsSection } from "./assumptions/AssumptionsSection";
 import { NumberField } from "./ui/NumberField";
 import { TextField } from "./ui/TextField";
@@ -142,19 +141,7 @@ describe("editing sections", () => {
     expect(screen.getByText(strings.benefits.empty)).toBeInTheDocument();
   });
 
-  it("ProfileSection and AssumptionsSection report every field edit", async () => {
-    const onProfile = vi.fn();
-    const profile = render(
-      <ProfileSection
-        strings={strings}
-        profile={plan.profile}
-        onChange={onProfile}
-      />,
-    );
-    const profileEdits = await editEveryControl(profile.container);
-    expect(onProfile).toHaveBeenCalledTimes(profileEdits);
-    profile.unmount();
-
+  it("AssumptionsSection reports every field edit", async () => {
     const onAssumptions = vi.fn();
     const assumptions = render(
       <AssumptionsSection
