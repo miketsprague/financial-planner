@@ -8,6 +8,10 @@ import {
   type HeadlineBasis,
 } from "@/lib/headline";
 import { solveRequiredPortfolio } from "@/lib/required-portfolio";
+import {
+  solveTaxAwareRequiredPortfolio,
+  type TaxAwareResult,
+} from "@/lib/tax-aware-solver";
 import { SectionCard } from "@/components/ui/SectionCard";
 
 type HeadlineCardProps = {
@@ -17,6 +21,8 @@ type HeadlineCardProps = {
   balanceAtRetirement: number | null;
   /** Success probability of the current plan (0–1) from the full Monte Carlo run. */
   planSuccessProbability: number;
+  /** Solve for the pot needed after UK/US tax (NEXT_PUBLIC_FF_TAX_AWARE_SOLVER). Defaults to off. */
+  taxAware?: boolean;
   basis: HeadlineBasis;
   onBasisChange: (basis: HeadlineBasis) => void;
 };
@@ -32,12 +38,20 @@ export function HeadlineCard({
   plan,
   balanceAtRetirement,
   planSuccessProbability,
+  taxAware = false,
   basis,
   onBasisChange,
 }: HeadlineCardProps) {
   const s = strings.headline;
   const currency = plan.profile.reportingCurrency;
-  const result = useMemo(() => solveRequiredPortfolio(plan), [plan]);
+  const tax = useMemo(
+    () => (taxAware ? solveTaxAwareRequiredPortfolio(plan) : null),
+    [plan, taxAware],
+  );
+  const result = useMemo(
+    () => (taxAware ? tax : solveRequiredPortfolio(plan)),
+    [plan, taxAware, tax],
+  );
   const taxStatus = useMemo(() => getTaxAssumptionStatus(), []);
 
   if (!result) {
@@ -57,6 +71,9 @@ export function HeadlineCard({
     basis,
   );
   const money = (value: number) => formatCurrencyCompact(value, currency);
+  const t = strings.headline.taxAware;
+  const unverified =
+    taxStatus.hasUnverifiedFigures || (tax?.usesUnverifiedFigures ?? false);
   const isShort = figures.difference !== null && figures.difference < 0;
   const verdictValues = {
     planChance: percent(planSuccessProbability),
@@ -87,7 +104,7 @@ export function HeadlineCard({
               {money(figures.requiredPot)}
             </p>
             <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-              {s.beforeTaxBadge}
+              {tax ? t.afterTaxBadge : s.beforeTaxBadge}
             </span>
           </div>
           <p
@@ -103,9 +120,32 @@ export function HeadlineCard({
           className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
           data-testid="tax-caveat"
         >
-          <p className="font-semibold">{s.taxCaveatTitle}</p>
-          <p className="mt-1">{s.taxCaveat}</p>
+          {tax ? (
+            <>
+              <p className="font-semibold">{t.noteTitle}</p>
+              <p className="mt-1">
+                {fill(t.note, {
+                  spending: money(tax.firstYear.netSpending),
+                  preTax: money(tax.preTaxRequiredPot),
+                })}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">{s.taxCaveatTitle}</p>
+              <p className="mt-1">{s.taxCaveat}</p>
+            </>
+          )}
         </div>
+
+        {tax && (
+          <TaxBreakdown
+            strings={strings}
+            tax={tax}
+            money={money}
+            unverified={unverified}
+          />
+        )}
 
         <div
           role="group"
@@ -209,12 +249,12 @@ export function HeadlineCard({
             <span
               className={[
                 "ml-2 rounded-full px-2 py-0.5 text-xs font-semibold",
-                taxStatus.hasUnverifiedFigures
+                unverified
                   ? "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
                   : "bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-200",
               ].join(" ")}
             >
-              {taxStatus.hasUnverifiedFigures
+              {unverified
                 ? s.assumptionsUnverifiedBadge
                 : s.assumptionsVerifiedBadge}
             </span>
@@ -224,10 +264,21 @@ export function HeadlineCard({
               {s.assumptionsTaxYears}: {taxStatus.taxYearLabel}
             </p>
             <p>
-              {taxStatus.hasUnverifiedFigures
-                ? s.assumptionsUnverified
-                : s.assumptionsVerified}
+              {tax
+                ? unverified
+                  ? t.unverified
+                  : t.verified
+                : taxStatus.hasUnverifiedFigures
+                  ? s.assumptionsUnverified
+                  : s.assumptionsVerified}
             </p>
+            {tax && (
+              <ul className="list-disc pl-5" data-testid="tax-assumptions">
+                {tax.assumptions.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            )}
             <ul className="list-disc pl-5">
               {s.assumptionsPoints.map((point) => (
                 <li key={point}>{point}</li>
@@ -237,5 +288,94 @@ export function HeadlineCard({
         </details>
       </div>
     </SectionCard>
+  );
+}
+
+const FILING_LABEL = {
+  mfj: "filingMfj",
+  mfs: "filingMfs",
+} as const;
+
+function TaxBreakdown({
+  strings,
+  tax,
+  money,
+  unverified,
+}: {
+  strings: LocaleStrings;
+  tax: TaxAwareResult;
+  money: (value: number) => string;
+  unverified: boolean;
+}) {
+  const t = strings.headline.taxAware;
+  const { firstYear, filing } = tax;
+  return (
+    <div className="flex flex-col gap-3" data-testid="tax-breakdown">
+      {unverified && (
+        <div
+          role="note"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+          data-testid="tax-unverified"
+        >
+          <p className="font-semibold">{t.unverifiedTitle}</p>
+          <p className="mt-1">{t.unverified}</p>
+        </div>
+      )}
+      <div className="rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+        <p className="font-medium text-zinc-900 dark:text-zinc-100">
+          {t.breakdownTitle}
+        </p>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-zinc-700 dark:text-zinc-300">
+          <dt>{t.stateBenefits}</dt>
+          <dd>{money(firstYear.stateBenefitsGross)}</dd>
+          <dt>{t.grossWithdrawal}</dt>
+          <dd data-testid="gross-withdrawal">
+            {money(firstYear.grossWithdrawal)}
+          </dd>
+          <dt>{t.ukTax}</dt>
+          <dd>{money(firstYear.ukTax)}</dd>
+          <dt>{t.usTax}</dt>
+          <dd>{money(firstYear.usResidualTax)}</dd>
+          <dt>{t.grossUp}</dt>
+          <dd>×{tax.grossUpFactor.toFixed(2)}</dd>
+        </dl>
+      </div>
+      <div
+        className="rounded-xl border border-zinc-200 p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300"
+        data-testid="tax-filing"
+      >
+        <p className="font-medium text-zinc-900 dark:text-zinc-100">
+          {t.filingTitle}
+        </p>
+        {filing.applied === "none" ? (
+          <p className="mt-1">{t.filingNone}</p>
+        ) : (
+          <>
+            <p className="mt-1">
+              {fill(t.filingApplied, {
+                status: t[FILING_LABEL[filing.applied]],
+              })}
+              {" · "}
+              {fill(t.filingElection, {
+                election:
+                  filing.requested === "mfj"
+                    ? t.filingMfj
+                    : filing.requested === "mfs"
+                      ? t.filingMfs
+                      : t.filingAuto,
+              })}
+            </p>
+            {filing.mfjResidualUs !== null && filing.mfsResidualUs !== null && (
+              <p className="mt-1">
+                {fill(t.filingCompare, {
+                  mfj: money(filing.mfjResidualUs),
+                  mfs: money(filing.mfsResidualUs),
+                })}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }

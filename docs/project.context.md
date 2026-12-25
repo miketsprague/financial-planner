@@ -54,6 +54,8 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
   `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`, off by default and unset in all workflows)
 - ✅ Headline V2 hero (`HeadlineCard`, `src/lib/headline.ts`, flag `NEXT_PUBLIC_FF_HEADLINE_V2`, off
   by default and unset in all workflows; spec `specs/headline-clarity.spec.md`)
+- ✅ Tax-aware "Your number" (`src/lib/tax-aware-solver.ts`, flag `NEXT_PUBLIC_FF_TAX_AWARE_SOLVER`, off
+  by default; needs Headline V2; spec `specs/tax-aware-solver.spec.md`)
 - ✅ Wrapper gross-to-net tax (`wrapper-tax.ts`), foreign tax credit (`foreign-tax-credit.ts`),
   State Pension / Social Security estimators (`state-benefits.ts`), salary growth and employer
   contributions (`income-growth.ts`), withdrawal-order comparison (`withdrawal-order.ts`) — all

@@ -97,4 +97,63 @@ describe("HeadlineCard", () => {
     const { container } = setup();
     expectNoStructuralA11yIssues(container);
   });
+
+  describe("tax-aware solver (flag on)", () => {
+    it("labels the number after tax with breakdown and unverified disclosure", () => {
+      const plan = createExamplePlan();
+      plan.household = {
+        primaryIsUsPerson: true,
+        filingElection: "mfs",
+        primaryEmployment: "employed",
+        survivorSpendingRatio: 0.7,
+        jointAccounts: [],
+        partner: {
+          name: "Sam",
+          currentAge: 35,
+          retirementAge: 65,
+          planningAge: 95,
+          employment: "employed",
+          takeHomeIncome: { amount: 20000, currency: "GBP" },
+          accounts: [],
+          benefits: [],
+        },
+      };
+      setup({ taxAware: true, plan });
+      expect(
+        screen.getByText(strings.headline.taxAware.afterTaxBadge),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(strings.headline.beforeTaxBadge),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("tax-caveat")).toHaveTextContent(
+        strings.headline.taxAware.noteTitle,
+      );
+      expect(screen.getByTestId("tax-filing")).toHaveTextContent(
+        /married filing separately/,
+      );
+      expect(screen.getByTestId("tax-unverified")).toBeInTheDocument();
+      expect(screen.getByTestId("tax-assumptions")).toBeInTheDocument();
+    });
+
+    it("shows no US tax note when nobody is a US person", () => {
+      setup({ taxAware: true });
+      expect(screen.getByTestId("tax-filing")).toHaveTextContent(
+        strings.headline.taxAware.filingNone,
+      );
+    });
+
+    it("shows the unavailable message when the plan cannot be solved", () => {
+      const plan = createExamplePlan();
+      plan.profile.retirementAge = 10;
+      setup({ taxAware: true, plan });
+      expect(
+        screen.getByText(strings.headline.unavailable),
+      ).toBeInTheDocument();
+    });
+
+    it("leaves the before-tax card unchanged when the flag is off", () => {
+      setup();
+      expect(screen.queryByTestId("tax-breakdown")).not.toBeInTheDocument();
+    });
+  });
 });
