@@ -6,7 +6,7 @@ These instructions apply to all GitHub Copilot interactions in this repository. 
 
 ## Project Overview
 
-A UK-first personal financial planning application built with Next.js, TypeScript, and React. It demonstrates cutting-edge agentic development workflows: spec-driven development, adversarial multi-agent review, project memory, and automated maintenance.
+A UK-first personal financial planning application built with Next.js, TypeScript, and React. It demonstrates cutting-edge agentic development workflows: spec-driven development, adversarial multi-agent review, project memory, and a post-merge docs-check workflow.
 
 ---
 
@@ -135,5 +135,4 @@ src/
 - Read `specs/` before implementing any feature — specs are the source of truth.
 - Read `docs/architecture.md` and `docs/glossary.md` to understand domain terminology.
 - After implementing a feature, check `docs/project.context.md` to see if it needs updating.
-- Do not modify files in `docs/decisions/` — ADRs are immutable once merged.
 - Run `npm run lint && npm run typecheck && npm run test:run` before marking a task complete.

@@ -1,6 +1,6 @@
 # Projection Initial Balance Data Point
 
-**Status:** Ready  
+**Status:** Superseded  
 **Issue:** bug: Projection chart missing initial balance data point  
 **Branch:** `copilot/fix-projection-chart-initial-balance`
 

@@ -1,6 +1,6 @@
 # US–UK Personal Financial Planner
 
-**Status:** Ready — revised after independent adversarial review  
+**Status:** Implemented — revised after independent adversarial review  
 **Last fact-checked:** 9 August 2026 (spec text and sources only; figures are not re-verified automatically and may be out of date)
 
 ## Background

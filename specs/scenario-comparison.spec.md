@@ -1,5 +1,7 @@
 # Scenario comparison with preset what-ifs
 
+**Status:** Implemented (engine only, behind feature flag; UI pending)
+
 Implements issue #85. Parent: `us-uk-personal-planner.spec.md`.
 
 ## Behaviour

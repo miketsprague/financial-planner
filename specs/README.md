@@ -13,7 +13,7 @@ GitHub Issue → Spec file here → Implementation PR → Review → Merge
 This rule is enforced by:
 
 - `.github/agents/implement.agent.md` — the implementer agent's own instructions
-- `.github/workflows/agent-quality-gate.yml` — CI checks that every `copilot/*` PR references a `specs/` file
+- `.github/PULL_REQUEST_TEMPLATE.md` — every PR links the spec or issue it implements
 
 ---
 
@@ -88,7 +88,13 @@ Add a `**Status:**` line at the top of each spec.
 
 ## Index
 
-| Spec                                                                                             | Status      | Issue                                                              |
-| ------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------ |
-| [configurable-income-replacement-ratio.spec.md](./configurable-income-replacement-ratio.spec.md) | Implemented | bug: Income replacement ratio (2/3) is hardcoded, not configurable |
-| [projection-initial-balance.spec.md](./projection-initial-balance.spec.md)                       | Ready       | bug: Projection chart missing initial balance data point           |
+| Spec                                                                                             | Status      | Notes                                             |
+| ------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------- |
+| [us-uk-personal-planner.spec.md](./us-uk-personal-planner.spec.md)                               | Implemented | Current planner model (parent of the specs below) |
+| [required-portfolio-solver.spec.md](./required-portfolio-solver.spec.md)                         | Implemented | Issue #75; "Your number" card behind flag         |
+| [two-person-household.spec.md](./two-person-household.spec.md)                                   | Implemented | Issue #72; engine only, UI pending                |
+| [scenario-comparison.spec.md](./scenario-comparison.spec.md)                                     | Implemented | Issue #85; engine only, UI pending                |
+| [withdrawal-order.spec.md](./withdrawal-order.spec.md)                                           | Implemented | Issue #81; engine only, UI pending                |
+| [inflation-adjusted-projections.spec.md](./inflation-adjusted-projections.spec.md)               | Superseded  | Replaced by the planner rebuild                   |
+| [projection-initial-balance.spec.md](./projection-initial-balance.spec.md)                       | Superseded  | Replaced by the planner rebuild                   |
+| [configurable-income-replacement-ratio.spec.md](./configurable-income-replacement-ratio.spec.md) | Superseded  | Replaced by the planner rebuild                   |

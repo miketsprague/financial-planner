@@ -1,6 +1,6 @@
 # Configurable Income Replacement Ratio
 
-**Status:** Implemented
+**Status:** Superseded
 
 ## Background
 

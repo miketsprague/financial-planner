@@ -6,8 +6,8 @@
 ## What This Project Is
 
 A US–UK cross-border personal financial planning web app that doubles as a showcase for agentic
-development workflows (spec-driven, adversarial multi-agent review, project memory, automated
-maintenance).
+development workflows (spec-driven, adversarial multi-agent review, project memory, post-merge
+docs-check).
 
 ## Current Milestone
 
@@ -21,8 +21,8 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
 
 ## What Is Complete
 
-- ✅ Agentic infrastructure (CI, agent personas, spec workflow, branch protection)
-- ✅ Project memory and documentation structure (`docs/`, `AGENTS.md`, ADRs)
+- ✅ Agentic infrastructure (CI, deploy, docs-check, agent personas, spec workflow)
+- ✅ Project memory and documentation structure (`docs/`, `AGENTS.md`)
 - ✅ New domain model (`src/types/index.ts`): `Plan`, `Profile`, `CashFlow`, `Account`, `Goal`,
   `Benefit`, `Assumptions`, `ProjectionPoint`, `MonteCarloResult`, `Insight`, `PlanEnvelope`
 - ✅ Currency normalisation and GBP/USD conversion (`src/lib/currency.ts`)
@@ -46,9 +46,19 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
   tests
 - ✅ Scenario comparison engine with preset what-ifs (`src/lib/scenarios.ts`, flag
   `NEXT_PUBLIC_FF_SCENARIOS`, off by default; UI pending)
+- ✅ Sourced, year-keyed tax tables (`src/lib/tax-config.ts`) built from `docs/research/`
+- ✅ UK income tax/NI (`income-tax.ts`) and US federal tax (`us-federal-tax.ts`) engines
+- ✅ Two-person household projection (`household.ts`; engine, flag `NEXT_PUBLIC_FF_HOUSEHOLD`)
+- ✅ Required-portfolio solver (`required-portfolio.ts`; "Your number" card behind
+  `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`)
+- ✅ Wrapper gross-to-net tax (`wrapper-tax.ts`), foreign tax credit (`foreign-tax-credit.ts`),
+  State Pension / Social Security estimators (`state-benefits.ts`), salary growth and employer
+  contributions (`income-growth.ts`), withdrawal-order comparison (`withdrawal-order.ts`) — all
+  engines only, off by default behind flags, no UI yet
 
 ## What Is In Progress / Next
 
+- ⏳ UI for the engines above (household, tax, wrapper/withdrawal order, scenarios, benefits)
 - ⏳ Optional: remove now-superseded legacy specs (`inflation-adjusted-projections.spec.md`,
   `configurable-income-replacement-ratio.spec.md`, `projection-initial-balance.spec.md`) once the team is
   confident no reference to the old model remains
@@ -64,7 +74,10 @@ Nothing currently blocked.
 | Spec                                            | Status                               |
 | ----------------------------------------------- | ------------------------------------ |
 | `us-uk-personal-planner.spec.md`                | Implemented                          |
+| `required-portfolio-solver.spec.md`             | Implemented (behind flag)            |
+| `two-person-household.spec.md`                  | Engine implemented behind flag       |
+| `scenario-comparison.spec.md`                   | Engine implemented behind flag       |
+| `withdrawal-order.spec.md`                      | Engine implemented behind flag       |
 | `inflation-adjusted-projections.spec.md`        | Superseded — implementation replaced |
 | `configurable-income-replacement-ratio.spec.md` | Superseded — implementation replaced |
 | `projection-initial-balance.spec.md`            | Superseded — implementation replaced |
-| `scenario-comparison.spec.md`                   | Engine implemented behind flag       |

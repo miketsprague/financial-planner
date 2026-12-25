@@ -74,7 +74,6 @@ All must pass with zero errors. Fix any issues before submitting.
 
 ## What You Must NOT Do
 
-- Do not modify `docs/decisions/` — ADRs are immutable.
 - Do not skip tests because a feature "seems simple".
 - Do not use `console.log` in production code.
 - Do not introduce new dependencies without first checking if an existing library can solve the problem.

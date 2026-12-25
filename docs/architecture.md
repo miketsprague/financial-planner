@@ -44,10 +44,40 @@ src/
 │   ├── insights.ts       # Deterministic plan observations
 │   ├── example-plan.ts   # The example plan shown on first use
 │   ├── plan-storage.ts   # Versioned envelope: validate, save/load, import/export
-│   └── formatting.ts     # Locale-aware Intl.NumberFormat/DateTimeFormat helpers
+│   ├── formatting.ts     # Locale-aware Intl.NumberFormat/DateTimeFormat helpers
+│   ├── feature-flags.ts  # Off-by-default NEXT_PUBLIC_FF_* flags
+│   ├── tax-config.ts     # Year-keyed, sourced UK/US tax tables (see docs/research/)
+│   ├── income-tax.ts     # UK income tax, savings/dividend tax, employee NI
+│   ├── us-federal-tax.ts # US federal income tax + MFJ/MFS comparison
+│   ├── household.ts      # Two-person household projection (Plan.household)
+│   ├── required-portfolio.ts # "Your number": pot needed for a target success rate
+│   ├── wrapper-tax.ts    # Gross-to-net withdrawal tax per wrapper (ISA/SIPP/401k/IRA/Roth/GIA)
+│   ├── foreign-tax-credit.ts # UK tax credited against US federal liability
+│   ├── state-benefits.ts # State Pension and Social Security estimators
+│   ├── income-growth.ts  # Salary growth, UK auto-enrolment, US employer match
+│   ├── scenarios.ts      # Preset what-if scenarios and scenario file format
+│   └── withdrawal-order.ts # Withdrawal strategy comparison in both countries
 ├── locales/          # Locale strings (en-GB default; en-US falls back to en-GB copy)
 └── types/
     └── index.ts      # Shared TypeScript types (Plan, Account, Goal, Benefit, ...)
+```
+
+## Engines Without UI
+
+Only the base projection, Monte Carlo, insights and the opt-in "Your number" card
+(`NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`) are wired into the dashboard. The other engines are
+implemented, unit-tested and exported from `src/lib/`, but have no UI; each is gated by an
+off-by-default flag in `src/lib/feature-flags.ts` (`NEXT_PUBLIC_FF_HOUSEHOLD`, `_WRAPPER_TAX`,
+`_FOREIGN_TAX_CREDIT`, `_STATE_BENEFITS`, `_INCOME_GROWTH`, `_SCENARIOS`, `_WITHDRAWAL_ORDER`).
+Tax figures come only from `tax-config.ts`, which encodes figures verified in
+`docs/research/us-uk-tax-investing-retirement.md` and omits unverified ones.
+
+```
+tax-config ─► income-tax ───────┐
+           ─► us-federal-tax ───┼─► wrapper-tax ─► withdrawal-order
+           ─► foreign-tax-credit┘
+           ─► state-benefits, income-growth
+calculations / monte-carlo ─► household, required-portfolio, scenarios
 ```
 
 ## Data Flow

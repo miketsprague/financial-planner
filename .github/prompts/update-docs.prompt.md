@@ -42,7 +42,7 @@ Update when a new feature is added, the tech stack changes, new commands are ava
 Update when new components, modules, or layers are added; data flow changes; a new design pattern is introduced; or the folder structure changes.
 - Describe *what exists now*, not what was planned
 - Include or update diagrams and ASCII art for data flows and component relationships
-- Reference ADRs (`docs/decisions/`) for *why* decisions were made, not in this file
+- Record *why* decisions were made in `docs/project.memory.md`, not here
 
 ### `docs/glossary.md`
 Update when new domain terms appear in code (new TypeScript types, new financial concepts) or existing terms are redefined.
@@ -58,7 +58,7 @@ Update when a feature moves from "in progress" to "complete", new active work be
 - Keep it short — it is for quick orientation, not deep documentation
 
 ### `docs/project.memory.md`
-Update when a significant decision is made that doesn't warrant a full ADR, a problem is solved and the lesson is worth recording, or an approach is rejected after investigation.
+Update when a significant decision is made, a problem is solved and the lesson is worth recording, or an approach is rejected after investigation.
 - Write for future agents and developers who weren't present
 - Include the date of each new entry
 - Be honest about failed approaches — they are as valuable as successes
@@ -66,7 +66,6 @@ Update when a significant decision is made that doesn't warrant a full ADR, a pr
 ### `docs/tech-stack.md`
 Update when a new library or tool is added, a library is upgraded to a new major version, or a technology decision changes.
 - Include version numbers for all technologies
-- Link to the relevant ADR for major decisions
 
 ### Inline Code Documentation
 Review when new public functions or hooks are added without JSDoc, or complex algorithms are added or changed.
@@ -76,7 +75,6 @@ Review when new public functions or hooks are added without JSDoc, or complex al
 
 ## Rules
 
-- Do **not** modify `docs/decisions/` — ADRs are immutable once merged
 - Do **not** rewrite documentation that is still accurate — only update what has changed
 - Do **not** add speculation or future plans to current-state docs
 - Do **not** change any source code — your role is documentation only

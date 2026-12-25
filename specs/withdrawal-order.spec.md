@@ -1,5 +1,7 @@
 # Withdrawal order engine
 
+**Status:** Implemented (engine only, behind feature flag; UI pending)
+
 Implements issue #81. Research: PR #88. Engine only (`src/lib/withdrawal-order.ts`); no UI ships in this change.
 
 ## Behaviour

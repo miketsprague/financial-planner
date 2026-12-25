@@ -1,6 +1,6 @@
 # Inflation-Adjusted Projections
 
-**Status:** Ready  
+**Status:** Superseded  
 **Issue:** bug: inflationRate assumption is stored but never used in projections  
 **Branch:** `copilot/fix-inflation-rate-usage`
 

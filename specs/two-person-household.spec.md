@@ -1,5 +1,7 @@
 # Spec: Two-person household model (issue #72)
 
+**Status:** Implemented (engine only, behind feature flag; UI pending)
+
 ## Summary
 
 Optional `Plan.household` adds a second person to a plan. The plan's top-level `profile`, `accounts` and `benefits` stay the primary person's, so plans without a household are unchanged.
