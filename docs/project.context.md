@@ -45,7 +45,8 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
 - ✅ Comprehensive unit tests for every pure function in `src/lib/`, plus hook and page-level
   tests
 - ✅ Scenario comparison engine with preset what-ifs (`src/lib/scenarios.ts`, flag
-  `NEXT_PUBLIC_FF_SCENARIOS`, off by default; UI pending)
+  `NEXT_PUBLIC_FF_SCENARIOS`, off by default; compare/sensitivity UI behind
+  `NEXT_PUBLIC_FF_SCENARIOS_UI`)
 - ✅ Sourced, year-keyed tax tables (`src/lib/tax-config.ts`) built from `docs/research/`
 - ✅ UK income tax/NI (`income-tax.ts`) and US federal tax (`us-federal-tax.ts`) engines
 - ✅ Two-person household projection (`household.ts`; editor UI and household-aware projection/Monte Carlo/

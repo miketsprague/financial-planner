@@ -68,8 +68,9 @@ Only the base projection, Monte Carlo, insights, the opt-in "Your number" card
 (`NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`; superseded by the `NEXT_PUBLIC_FF_HEADLINE_V2` hero, which
 shows "Your number" first on a consistent today's-money basis) and the opt-in household editor
 (`NEXT_PUBLIC_FF_HOUSEHOLD_UI`; household plans always use household numbers) are wired into the
-dashboard, plus the opt-in survivor case (`NEXT_PUBLIC_FF_SURVIVOR_CASE`) and dual £/$ headline
-(`NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE`). The other engines are
+dashboard, plus the opt-in survivor case (`NEXT_PUBLIC_FF_SURVIVOR_CASE`), dual £/$ headline
+(`NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE`) and the scenario comparison and retirement-age sensitivity
+cards (`NEXT_PUBLIC_FF_SCENARIOS_UI`). The other engines are
 implemented, unit-tested and exported from `src/lib/`, but have no UI; each is gated by an
 off-by-default flag in `src/lib/feature-flags.ts` (`NEXT_PUBLIC_FF_HOUSEHOLD`, `_WRAPPER_TAX`,
 `_FOREIGN_TAX_CREDIT`, `_STATE_BENEFITS`, `_INCOME_GROWTH`, `_SCENARIOS`, `_WITHDRAWAL_ORDER`).

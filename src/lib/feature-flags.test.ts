@@ -3,6 +3,7 @@ import {
   DUAL_CURRENCY_HEADLINE_FLAG,
   HOUSEHOLD_UI_FLAG,
   SURVIVOR_CASE_FLAG,
+  SCENARIOS_UI_FLAG,
   resolveFlag,
   isCorrelatedMonteCarloEnabled,
   isHeadlineV2Enabled,
@@ -123,5 +124,13 @@ describe("SURVIVOR_CASE_FLAG and DUAL_CURRENCY_HEADLINE_FLAG", () => {
     expect(resolveFlag("1", "yes")).toBe(false);
     expect(resolveFlag(undefined, "true")).toBe(true);
     expect(resolveFlag("true", null)).toBe(true);
+  });
+});
+
+describe("SCENARIOS_UI_FLAG", () => {
+  it("has its own env var and storage key, distinct from the engine flag", () => {
+    expect(SCENARIOS_UI_FLAG.env).toBe("NEXT_PUBLIC_FF_SCENARIOS_UI");
+    expect(SCENARIOS_UI_FLAG.storageKey).toBe("fp.flags.scenariosUi");
+    expect(resolveFlag(undefined, "true")).toBe(true);
   });
 });

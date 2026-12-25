@@ -22,6 +22,12 @@ export const DUAL_CURRENCY_HEADLINE_FLAG = {
   storageKey: "fp.flags.dualCurrencyHeadline",
 } as const;
 
+/** Scenario comparison and retirement-age sensitivity panels in the main UI; off unless explicitly enabled. */
+export const SCENARIOS_UI_FLAG = {
+  env: "NEXT_PUBLIC_FF_SCENARIOS_UI",
+  storageKey: "fp.flags.scenariosUi",
+} as const;
+
 /** A flag is on only when its env value or localStorage value is exactly "true". */
 export function resolveFlag(
   envValue: string | undefined,

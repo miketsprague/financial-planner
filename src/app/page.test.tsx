@@ -194,3 +194,43 @@ describe("Home page household mode", () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe("Home page scenarios UI", () => {
+  const SCENARIOS_KEY = "financial-planner:scenarios:v1";
+
+  it("shows no scenario or sensitivity sections by default", () => {
+    render(<Home />);
+    expect(
+      screen.queryByRole("heading", { name: "Compare scenarios" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /When could you retire/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("adds, persists and removes a scenario when the flag is on", async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    store.setItem("fp.flags.scenariosUi", "true");
+    vi.stubGlobal("localStorage", store);
+    render(<Home />);
+    expect(
+      screen.getByRole("heading", { name: "Compare scenarios" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /When could you retire/ }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Retire 2 years later" }),
+    );
+    expect(screen.getAllByTestId("scenario-row")).toHaveLength(1);
+    expect(JSON.parse(store.getItem(SCENARIOS_KEY)!).scenarios).toHaveLength(1);
+
+    await user.click(
+      screen.getByRole("button", { name: "Remove Retire 2 years later" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Remove scenario" }));
+    expect(screen.queryByTestId("scenario-row")).toBeNull();
+  }, 30_000);
+});

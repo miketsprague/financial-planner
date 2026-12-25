@@ -29,6 +29,10 @@ import { useRequiredPortfolioFlag } from "@/hooks/useRequiredPortfolioFlag";
 import { useSurvivorCaseFlag } from "@/hooks/useSurvivorCaseFlag";
 import { useDualCurrencyHeadlineFlag } from "@/hooks/useDualCurrencyHeadlineFlag";
 import { SurvivorCaseCard } from "@/components/dashboard/SurvivorCaseCard";
+import { useScenarios } from "@/hooks/useScenarios";
+import { useScenariosUiFlag } from "@/hooks/useScenariosUiFlag";
+import { ScenariosSection } from "@/components/scenarios/ScenariosSection";
+import { SensitivitySection } from "@/components/scenarios/SensitivitySection";
 import { InsightsPanel } from "@/components/dashboard/InsightsPanel";
 import { ProfileSection } from "@/components/profile/ProfileSection";
 import { CashFlowSection } from "@/components/cash-flow/CashFlowSection";
@@ -67,6 +71,8 @@ export default function Home() {
   const householdUi = useHouseholdUiFlag();
   const survivorCase = useSurvivorCaseFlag();
   const dualCurrencyHeadline = useDualCurrencyHeadlineFlag();
+  const scenariosUi = useScenariosUiFlag();
+  const scenarioState = useScenarios();
   const householdActions = useHouseholdActions(updatePlan);
   const { household } = plan;
   const householdValid = !household || isValidHousehold(plan);
@@ -208,6 +214,24 @@ export default function Home() {
             onHouseholdChange={householdActions.updateHousehold}
             onPartnerChange={householdActions.updatePartnerFields}
           />
+        )}
+
+        {scenariosUi && (
+          <>
+            <ScenariosSection
+              strings={strings}
+              plan={plan}
+              taxAware={headlineV2 && taxAwareSolver}
+              scenarios={scenarioState.scenarios}
+              canAdd={scenarioState.canAdd}
+              onAddPreset={(preset) => scenarioState.addPreset(plan, preset)}
+              onAddSnapshot={(name) => scenarioState.addSnapshot(plan, name)}
+              onClone={scenarioState.clone}
+              onRename={scenarioState.rename}
+              onRemove={scenarioState.remove}
+            />
+            <SensitivitySection strings={strings} plan={plan} />
+          </>
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

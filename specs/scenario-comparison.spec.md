@@ -1,6 +1,6 @@
 # Scenario comparison with preset what-ifs
 
-**Status:** Implemented (engine only, behind feature flag; UI pending)
+**Status:** Implemented (engine behind `NEXT_PUBLIC_FF_SCENARIOS`; UI behind `NEXT_PUBLIC_FF_SCENARIOS_UI`)
 
 Implements issue #85. Parent: `us-uk-personal-planner.spec.md`.
 
@@ -25,3 +25,17 @@ Implements issue #85. Parent: `us-uk-personal-planner.spec.md`.
 - Social Security claiming adjustments and PIA are unverified (see `state-benefits.ts`), so claim-age presets need the user's SSA-statement figure per age; nothing is derived.
 - "Move to the US" does not model US tax, healthcare or residency effects; it is a currency re-basing placeholder until verified US-resident tax tables are encoded.
 - Required pot ignores tax (as `solveRequiredPortfolio`).
+
+## UI (behind `NEXT_PUBLIC_FF_SCENARIOS_UI`)
+
+Off by default; also enabled per-browser with `localStorage["fp.flags.scenariosUi"] = "true"`. Independent of every other flag; with it off the page is unchanged. Implements audit finding F5 in `docs/ux/ux-audit-wave-1.md`.
+
+- **Compare scenarios** card (`src/components/scenarios/ScenariosSection.tsx`) lists the current plan (baseline, live) plus up to 6 saved scenarios in a table: the number (required pot, today's money), Monte Carlo success chance, projected pot at retirement, ahead/short, difference vs the current plan, retirement age.
+- Preset chips: retire 2 years earlier/later, £ falls 15% vs $, move to the US (currency re-basing only, with an on-page caveat). A Social Security claim-age form (62/67/70) takes the **user-supplied** monthly benefit; it only applies when an enabled US Social Security benefit exists, otherwise an error is shown. "Save snapshot" stores the current plan under a name.
+- Each scenario can be renamed, cloned (limit 6 enforced, buttons disabled) or removed (with confirmation).
+- Scenarios are snapshots: later edits to the current plan do not change them. They persist in `localStorage` under `financial-planner:scenarios:v1` using the existing versioned export format (`serializeScenarios`/`parseScenarios`); invalid stored data is ignored.
+- Figures follow the headline: household-aware, and after tax when both `NEXT_PUBLIC_FF_HEADLINE_V2` and `NEXT_PUBLIC_FF_TAX_AWARE_SOLVER` are on (the card says "after tax"/"before tax"). Money deltas are not shown across different reporting currencies.
+- **Sensitivity** card (`SensitivitySection.tsx`, spec `retirement-sensitivity.spec.md`): retirement-age table (±5 years, planned age marked, earliest age reaching the 90% target) and spending / return / £-$ stress rows. Always pre-tax; computed from a deferred copy of the plan so typing stays responsive.
+- No new tax figures are introduced; all numbers come from the existing engines.
+
+Out of scope: side-by-side chart, editing a scenario's inputs in place, scenario export/import controls.
