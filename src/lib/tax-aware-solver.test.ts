@@ -28,6 +28,7 @@ function base(accounts: Account[], spending = 40_000): Plan {
       currentAge: 55,
       retirementAge: 60,
       planningAge: 85,
+      isUsPerson: false,
     },
     cashFlow: {
       ...p.cashFlow,
@@ -204,5 +205,14 @@ describe("solveTaxAwareRequiredPortfolio", () => {
     const badHousehold = household(base([]));
     badHousehold.household!.partner.planningAge = 1;
     expect(solveTaxAwareRequiredPortfolio(badHousehold)).toBeNull();
+  });
+
+  it("applies US tax for a US person who has not created a household", () => {
+    const plan = base([account("sipp", "uk-sipp", 400_000)]);
+    plan.profile.isUsPerson = true;
+    expect(plan.household).toBeUndefined();
+    expect(solveTaxAwareRequiredPortfolio(plan)!.filing.applied).not.toBe(
+      "none",
+    );
   });
 });

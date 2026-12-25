@@ -9,6 +9,7 @@ import {
   allAccounts,
   householdRetirementAge,
   householdRetirementInputs,
+  isPrimaryUsPerson,
 } from "./household";
 import { calculateUkIncomeTax } from "./income-tax";
 import {
@@ -292,7 +293,7 @@ export function solveTaxAwareRequiredPortfolio(
 
   const people: Person[] = [
     {
-      usPerson: household?.primaryIsUsPerson === true,
+      usPerson: isPrimaryUsPerson(plan),
       age: startAge,
       ...personBenefits(plan.benefits, startAge),
     },

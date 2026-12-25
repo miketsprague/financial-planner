@@ -26,6 +26,7 @@ function setup(plan: Plan) {
 
 function couplePlan(): Plan {
   const plan = createExamplePlan();
+  plan.profile.isUsPerson = false;
   return { ...plan, household: createDefaultHousehold(plan) };
 }
 
@@ -55,9 +56,13 @@ describe("HouseholdSection", () => {
     const { onPartnerChange, onHouseholdChange } = setup(couplePlan());
     await user.type(screen.getByLabelText("Partner's name"), "X");
     expect(onPartnerChange).toHaveBeenCalledWith({ name: "PartnerX" });
-    await user.click(screen.getAllByLabelText(/US person for tax/)[1]);
+    await user.click(
+      screen.getAllByLabelText(/US citizen or US tax resident/)[1],
+    );
     expect(onPartnerChange).toHaveBeenCalledWith({ isUsPerson: true });
-    await user.click(screen.getAllByLabelText(/US person for tax/)[0]);
+    await user.click(
+      screen.getAllByLabelText(/US citizen or US tax resident/)[0],
+    );
     expect(onHouseholdChange).toHaveBeenCalledWith({ primaryIsUsPerson: true });
     await user.selectOptions(
       screen.getByLabelText("US filing election"),

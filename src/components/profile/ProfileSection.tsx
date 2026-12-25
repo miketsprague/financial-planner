@@ -3,6 +3,7 @@
 import type { LocaleStrings } from "@/locales/en-GB";
 import type { Currency, Profile } from "@/types";
 import { NumberField } from "@/components/ui/NumberField";
+import { CheckboxField } from "@/components/ui/CheckboxField";
 import { SelectField } from "@/components/ui/SelectField";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { isValidProjectionProfile } from "@/lib/calculations";
@@ -67,6 +68,12 @@ export function ProfileSection({
           value={profile.reportingCurrency}
           options={CURRENCY_OPTIONS}
           onChange={(reportingCurrency) => onChange({ reportingCurrency })}
+        />
+        <CheckboxField
+          label={s.usPerson}
+          hint={s.hints.usPerson}
+          checked={profile.isUsPerson ?? false}
+          onChange={(isUsPerson) => onChange({ isUsPerson })}
         />
       </div>
       {!isValid && (

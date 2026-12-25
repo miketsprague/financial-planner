@@ -21,6 +21,7 @@ export function createExamplePlan(): Plan {
       planningAge: 95,
       yearsUKResident: 8,
       reportingCurrency: "GBP",
+      isUsPerson: true,
     },
     cashFlow: {
       takeHomeIncome: { amount: 58000, currency: "GBP" },

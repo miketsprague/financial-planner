@@ -418,3 +418,13 @@ export function computeHouseholdAnnualSavings(plan: Plan): number {
       : 0;
   return primary + partner - convert(cashFlow.currentSpending);
 }
+
+/** Whether the primary person is a US person; the household record wins once one exists. */
+export function isPrimaryUsPerson(plan: Plan): boolean {
+  return plan.household?.primaryIsUsPerson ?? plan.profile.isUsPerson ?? false;
+}
+
+/** Whether anyone in the plan is a US person. */
+export function hasUsPerson(plan: Plan): boolean {
+  return isPrimaryUsPerson(plan) || plan.household?.partner.isUsPerson === true;
+}

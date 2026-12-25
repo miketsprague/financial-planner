@@ -41,6 +41,8 @@ export type Profile = {
   /** Non-negative number used only for the UK long-term-residence educational milestone. */
   yearsUKResident: number;
   reportingCurrency: Currency;
+  /** US citizen or tax resident; drives US tax. Unset (older plans) is treated as false. */
+  isUsPerson?: boolean;
 };
 
 export type CashFlow = {

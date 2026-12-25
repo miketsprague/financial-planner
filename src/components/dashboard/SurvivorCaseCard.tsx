@@ -19,6 +19,8 @@ type SurvivorCaseCardProps = {
   /** Solve the pots after UK/US tax (NEXT_PUBLIC_FF_TAX_AWARE_SOLVER). */
   taxAware?: boolean;
   onSpendingRatioChange: (ratio: number) => void;
+  /** Creates a household and brings its editor into view. */
+  onAddPartner?: () => void;
 };
 
 const DEFAULT_DEATH_AGE = 80;
@@ -32,6 +34,7 @@ export function SurvivorCaseCard({
   plan,
   taxAware = false,
   onSpendingRatioChange,
+  onAddPartner,
 }: SurvivorCaseCardProps) {
   const s = strings.survivor;
   const { household } = plan;
@@ -54,6 +57,15 @@ export function SurvivorCaseCard({
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {s.noHousehold}
         </p>
+        {onAddPartner && (
+          <button
+            type="button"
+            onClick={onAddPartner}
+            className="mt-3 min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            {s.addPartner}
+          </button>
+        )}
       </SectionCard>
     );
   }

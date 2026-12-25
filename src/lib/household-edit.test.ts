@@ -9,6 +9,7 @@ import {
   removeHousehold,
   removeOwnedAccount,
   removePartnerBenefit,
+  setPrimaryUsPerson,
   updateHouseholdFields,
   updateOwnedAccount,
   updatePartner,
@@ -44,10 +45,18 @@ function plan(): Plan {
 }
 
 describe("household editing helpers", () => {
-  it("creates a partner defaulting to the primary's ages, US-person off, auto filing", () => {
+  it("creates a partner defaulting to the primary's ages and US-person status, auto filing", () => {
     const p = plan();
     expect(p.household!.partner.currentAge).toBe(p.profile.currentAge);
-    expect(p.household!.partner.isUsPerson).toBe(false);
+    expect(p.household!.partner.isUsPerson).toBe(true);
+    expect(p.household!.primaryIsUsPerson).toBe(true);
+    const nonUs = createDefaultHousehold({
+      ...p,
+      household: undefined,
+      profile: { ...p.profile, isUsPerson: false },
+    });
+    expect(nonUs.partner.isUsPerson).toBe(false);
+    expect(nonUs.primaryIsUsPerson).toBe(false);
     expect(p.household!.filingElection).toBe("auto");
     expect(p.household!.survivorSpendingRatio).toBe(0.7);
   });
@@ -108,5 +117,24 @@ describe("household editing helpers", () => {
 
   it("drops the household when switching to just me", () => {
     expect(removeHousehold(plan()).household).toBeUndefined();
+  });
+
+  it("sets the US-person flag without a household, on the profile only", () => {
+    const p = setPrimaryUsPerson(
+      { ...createExamplePlan(), household: undefined },
+      false,
+    );
+    expect(p.profile.isUsPerson).toBe(false);
+    expect(p.household).toBeUndefined();
+  });
+
+  it("keeps the profile and household US-person flags in sync", () => {
+    const fromProfile = setPrimaryUsPerson(plan(), false);
+    expect(fromProfile.profile.isUsPerson).toBe(false);
+    expect(fromProfile.household!.primaryIsUsPerson).toBe(false);
+    const fromHousehold = updateHouseholdFields(fromProfile, {
+      primaryIsUsPerson: true,
+    });
+    expect(fromHousehold.profile.isUsPerson).toBe(true);
   });
 });

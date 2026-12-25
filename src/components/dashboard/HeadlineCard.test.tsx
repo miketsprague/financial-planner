@@ -136,7 +136,9 @@ describe("HeadlineCard", () => {
     });
 
     it("shows no US tax note when nobody is a US person", () => {
-      setup({ taxAware: true });
+      const plan = createExamplePlan();
+      plan.profile.isUsPerson = false;
+      setup({ taxAware: true, plan });
       expect(screen.getByTestId("tax-filing")).toHaveTextContent(
         strings.headline.taxAware.filingNone,
       );
