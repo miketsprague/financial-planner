@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocaleStrings } from "@/locales/en-GB";
-import type { Account, AccountType, Currency } from "@/types";
+import type { Account, AccountOwner, AccountType, Currency } from "@/types";
 import { NumberField } from "@/components/ui/NumberField";
 import { PercentField } from "@/components/ui/PercentField";
 import { SelectField } from "@/components/ui/SelectField";
@@ -17,7 +17,12 @@ type AccountsSectionProps = {
   onAdd: () => void;
   onUpdate: (id: string, changes: Partial<Omit<Account, "id">>) => void;
   onRemove: (id: string) => void;
+  /** Household mode: owner of each account id and a handler to change it. */
+  owners?: Record<string, AccountOwner>;
+  onOwnerChange?: (id: string, owner: AccountOwner) => void;
 };
+
+const OWNER_ORDER: AccountOwner[] = ["primary", "partner", "joint"];
 
 const ACCOUNT_TYPES: AccountType[] = [
   "cash",
@@ -44,6 +49,8 @@ export function AccountsSection({
   onAdd,
   onUpdate,
   onRemove,
+  owners,
+  onOwnerChange,
 }: AccountsSectionProps) {
   const s = strings.accounts;
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
@@ -83,6 +90,17 @@ export function AccountsSection({
                   value={account.name}
                   onChange={(name) => onUpdate(account.id, { name })}
                 />
+                {owners && onOwnerChange && owners[account.id] && (
+                  <SelectField
+                    label={strings.household.owner}
+                    value={owners[account.id]}
+                    options={OWNER_ORDER.map((owner) => ({
+                      value: owner,
+                      label: strings.household.owners[owner],
+                    }))}
+                    onChange={(owner) => onOwnerChange(account.id, owner)}
+                  />
+                )}
                 <SelectField
                   label={s.type}
                   value={account.type}

@@ -4,13 +4,16 @@ import { useState } from "react";
 import { getLocaleStrings } from "@/locales";
 import { usePlanState } from "@/hooks/usePlanState";
 import { useProjection } from "@/hooks/useProjection";
-import {
-  computeAnnualSavings,
-  computeNetWorth,
-  todaysMoneyInflationRate,
-} from "@/lib/calculations";
+import { todaysMoneyInflationRate } from "@/lib/calculations";
 import { isHeadlineV2Enabled } from "@/lib/feature-flags";
 import { computeHeadlineFigures, type HeadlineBasis } from "@/lib/headline";
+import { annualSavingsForPlan, netWorthForPlan } from "@/lib/plan-engine";
+import { householdRetirementAge, isValidHousehold } from "@/lib/household";
+import { listOwnedAccounts } from "@/lib/household-edit";
+import { useHouseholdActions } from "@/hooks/useHouseholdActions";
+import { useHouseholdUiFlag } from "@/hooks/useHouseholdUiFlag";
+import { HouseholdSection } from "@/components/household/HouseholdSection";
+import { HouseholdNotice } from "@/components/household/HouseholdNotices";
 import { computeInsights } from "@/lib/insights";
 import {
   DashboardMetrics,
@@ -54,14 +57,17 @@ export default function Home() {
 
   const [basis, setBasis] = useState<HeadlineBasis>("todays");
   const showYourNumber = useRequiredPortfolioFlag();
+  const householdUi = useHouseholdUiFlag();
+  const householdActions = useHouseholdActions(updatePlan);
+  const { household } = plan;
+  const householdValid = !household || isValidHousehold(plan);
+  const retirementAge = householdRetirementAge(plan);
+  const ownedAccounts = household ? listOwnedAccounts(plan) : [];
   const { projection, monteCarlo } = useProjection(plan);
   const insights = computeInsights(plan, monteCarlo);
-  const netWorth = computeNetWorth(plan);
-  const annualSavings = computeAnnualSavings(plan);
-  const balanceAtRetirement = getBalanceAtRetirement(
-    projection,
-    plan.profile.retirementAge,
-  );
+  const netWorth = netWorthForPlan(plan);
+  const annualSavings = annualSavingsForPlan(plan);
+  const balanceAtRetirement = getBalanceAtRetirement(projection, retirementAge);
 
   const tileBalance =
     headlineV2 && basis === "todays"
@@ -102,6 +108,13 @@ export default function Home() {
         id="main-content"
         className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8"
       >
+        {household && !householdUi && (
+          <HouseholdNotice strings={strings} kind="unsupported" />
+        )}
+        {household && !householdValid && (
+          <HouseholdNotice strings={strings} kind="invalid" />
+        )}
+
         {headlineV2 && (
           <HeadlineCard
             strings={strings}
@@ -118,7 +131,7 @@ export default function Home() {
           currency={plan.profile.reportingCurrency}
           netWorth={netWorth}
           annualSavings={annualSavings}
-          retirementAge={plan.profile.retirementAge}
+          retirementAge={retirementAge}
           successProbability={monteCarlo.successProbability}
           balanceAtRetirement={tileBalance}
           headlineV2={
@@ -147,7 +160,7 @@ export default function Home() {
           projection={projection}
           monteCarlo={monteCarlo}
           currentAge={plan.profile.currentAge}
-          retirementAge={plan.profile.retirementAge}
+          retirementAge={retirementAge}
           inflationRate={todaysMoneyInflationRate(
             plan.assumptions,
             plan.profile.reportingCurrency,
@@ -155,6 +168,17 @@ export default function Home() {
         />
 
         <InsightsPanel strings={strings} insights={insights} />
+
+        {householdUi && (
+          <HouseholdSection
+            strings={strings}
+            plan={plan}
+            onEnable={householdActions.enableHousehold}
+            onDisable={householdActions.disableHousehold}
+            onHouseholdChange={householdActions.updateHousehold}
+            onPartnerChange={householdActions.updatePartnerFields}
+          />
+        )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ProfileSection
@@ -181,10 +205,32 @@ export default function Home() {
 
         <AccountsSection
           strings={strings}
-          accounts={plan.accounts}
-          onAdd={addAccount}
-          onUpdate={updateAccount}
-          onRemove={removeAccount}
+          accounts={
+            householdUi && household
+              ? ownedAccounts.map((o) => o.account)
+              : plan.accounts
+          }
+          onAdd={
+            householdUi && household ? householdActions.addAccount : addAccount
+          }
+          onUpdate={
+            householdUi && household
+              ? householdActions.updateAccount
+              : updateAccount
+          }
+          onRemove={
+            householdUi && household
+              ? householdActions.removeAccount
+              : removeAccount
+          }
+          owners={
+            householdUi && household
+              ? Object.fromEntries(
+                  ownedAccounts.map((o) => [o.account.id, o.owner]),
+                )
+              : undefined
+          }
+          onOwnerChange={householdActions.changeAccountOwner}
         />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -203,6 +249,18 @@ export default function Home() {
             onRemove={removeBenefit}
           />
         </div>
+
+        {householdUi && household && (
+          <BenefitsSection
+            strings={strings}
+            id="partner-benefits"
+            title={`${household.partner.name || strings.household.partner}: ${strings.household.partnerBenefits}`}
+            benefits={household.partner.benefits}
+            onAdd={householdActions.addBenefit}
+            onUpdate={householdActions.updateBenefit}
+            onRemove={householdActions.removeBenefit}
+          />
+        )}
 
         <AssumptionsSection
           strings={strings}

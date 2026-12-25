@@ -1,7 +1,23 @@
 import { describe, it, expect } from "vitest";
 import { createExamplePlan } from "@/lib/example-plan";
 import { todaysMoneyValue } from "@/lib/calculations";
+import { createDefaultHousehold } from "@/lib/household-edit";
 import { computeHeadlineFigures, getTaxAssumptionStatus } from "./headline";
+
+describe("computeHeadlineFigures with a household", () => {
+  it("deflates to today's money over the household retirement horizon", () => {
+    const plan = createExamplePlan();
+    plan.assumptions.inflationRate = 0.03;
+    plan.household = createDefaultHousehold(plan);
+    plan.household.partner.retirementAge = plan.profile.retirementAge + 5;
+    plan.household.partner.planningAge = plan.profile.planningAge + 5;
+    const years = plan.profile.retirementAge + 5 - plan.profile.currentAge;
+
+    const f = computeHeadlineFigures(plan, 0, 1_000_000, "todays");
+
+    expect(f.projected).toBeCloseTo(todaysMoneyValue(1_000_000, 0.03, years));
+  });
+});
 
 describe("computeHeadlineFigures", () => {
   it("deflates the nominal balance by the reporting currency CPI, not the raw inflationRate", () => {

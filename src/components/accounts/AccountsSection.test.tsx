@@ -124,4 +124,34 @@ describe("AccountsSection", () => {
     expect(onRemove).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
+
+  it("shows an owner selector only in household mode and reports changes", async () => {
+    const user = userEvent.setup();
+    const plan = createExamplePlan();
+    const onOwnerChange = vi.fn();
+    const { rerender } = render(
+      <AccountsSection
+        strings={strings}
+        accounts={plan.accounts}
+        onAdd={vi.fn()}
+        onUpdate={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    );
+    expect(screen.queryByLabelText("Owner")).not.toBeInTheDocument();
+
+    rerender(
+      <AccountsSection
+        strings={strings}
+        accounts={plan.accounts}
+        onAdd={vi.fn()}
+        onUpdate={vi.fn()}
+        onRemove={vi.fn()}
+        owners={Object.fromEntries(plan.accounts.map((a) => [a.id, "primary"]))}
+        onOwnerChange={onOwnerChange}
+      />,
+    );
+    await user.selectOptions(screen.getAllByLabelText("Owner")[0], "Joint");
+    expect(onOwnerChange).toHaveBeenCalledWith(plan.accounts[0].id, "joint");
+  });
 });

@@ -1,5 +1,6 @@
 import type { Plan } from "@/types";
 import { todaysMoneyInflationRate, todaysMoneyValue } from "@/lib/calculations";
+import { householdRetirementAge } from "@/lib/household";
 import {
   UK_AUTO_ENROLMENT_2026_27,
   UK_STATE_PENSION_2026_27,
@@ -34,7 +35,7 @@ export function computeHeadlineFigures(
 ): HeadlineFigures {
   const years = Math.max(
     0,
-    plan.profile.retirementAge - plan.profile.currentAge,
+    householdRetirementAge(plan) - plan.profile.currentAge,
   );
   const rate = todaysMoneyInflationRate(
     plan.assumptions,

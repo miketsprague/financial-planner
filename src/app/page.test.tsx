@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import Home from "./page";
+import { createExamplePlan } from "@/lib/example-plan";
+import { createDefaultHousehold } from "@/lib/household-edit";
+import { serializePlanEnvelope } from "@/lib/plan-storage";
 import { expectNoStructuralA11yIssues } from "@/test-a11y";
 
 function makeStore() {
@@ -99,5 +103,94 @@ describe("Home page accessibility", () => {
       "#main-content",
     );
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
+});
+
+describe("Home page household mode", () => {
+  const PLAN_KEY = "financial-planner:us-uk-plan:v1";
+
+  function seedHouseholdPlan(flagOn: boolean) {
+    const plan = createExamplePlan();
+    const store = makeStore();
+    store.setItem(
+      PLAN_KEY,
+      serializePlanEnvelope({
+        ...plan,
+        household: createDefaultHousehold(plan),
+      }),
+    );
+    if (flagOn) store.setItem("fp.flags.householdUi", "true");
+    vi.stubGlobal("localStorage", store);
+  }
+
+  it("shows no household controls and no notice for a single-person plan", () => {
+    render(<Home />);
+    expect(
+      screen.queryByRole("heading", { name: "Who is in the plan?" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("household-notice-unsupported")).toBeNull();
+  });
+
+  it("never silently shows a household plan as single-person when the flag is off", () => {
+    seedHouseholdPlan(false);
+    render(<Home />);
+    expect(screen.getByTestId("household-notice-unsupported")).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Who is in the plan?" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the household editor, owner selectors and partner benefits when the flag is on", async () => {
+    seedHouseholdPlan(true);
+    render(<Home />);
+    expect(
+      screen.getByRole("heading", { name: "Who is in the plan?" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("household-notice-unsupported")).toBeNull();
+    expect(screen.getAllByLabelText("Owner").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("heading", { name: /Partner's retirement benefits/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets the user add a partner and reassign an account to joint", async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    store.setItem("fp.flags.householdUi", "true");
+    vi.stubGlobal("localStorage", store);
+    render(<Home />);
+    await user.selectOptions(
+      screen.getByLabelText("Plan for"),
+      "Me and a partner",
+    );
+    const owner = screen.getAllByLabelText("Owner")[0];
+    await user.selectOptions(owner, "Joint");
+    expect(screen.getAllByLabelText("Owner")[0]).toBeInTheDocument();
+    const saved = JSON.parse(store.getItem(PLAN_KEY)!);
+    expect(saved.plan.household.jointAccounts).toHaveLength(1);
+  });
+
+  it("explains invalid partner ages instead of showing numbers", () => {
+    const plan = createExamplePlan();
+    const household = createDefaultHousehold(plan);
+    household.partner.retirementAge = household.partner.currentAge - 1;
+    const store = makeStore();
+    store.setItem(PLAN_KEY, serializePlanEnvelope({ ...plan, household }));
+    vi.stubGlobal("localStorage", store);
+    render(<Home />);
+    expect(screen.getByTestId("household-notice-invalid")).toBeVisible();
+  });
+
+  it("works together with the headline v2 hero", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FF_HEADLINE_V2", "true");
+    seedHouseholdPlan(true);
+    vi.resetModules();
+    const { default: HomeV2 } = await import("./page");
+    render(<HomeV2 />);
+    expect(await screen.findByTestId("required-pot")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Who is in the plan?" }),
+    ).toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 });

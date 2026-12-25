@@ -4,6 +4,12 @@ export const REQUIRED_PORTFOLIO_FLAG = {
   storageKey: "fp.flags.requiredPortfolio",
 } as const;
 
+/** Two-person household editor in the main UI; off unless explicitly enabled. */
+export const HOUSEHOLD_UI_FLAG = {
+  env: "NEXT_PUBLIC_FF_HOUSEHOLD_UI",
+  storageKey: "fp.flags.householdUi",
+} as const;
+
 /** A flag is on only when its env value or localStorage value is exactly "true". */
 export function resolveFlag(
   envValue: string | undefined,

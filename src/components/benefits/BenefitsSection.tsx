@@ -17,6 +17,9 @@ type BenefitsSectionProps = {
   onAdd: () => void;
   onUpdate: (id: string, changes: Partial<Omit<Benefit, "id">>) => void;
   onRemove: (id: string) => void;
+  /** Overrides the section id and heading, e.g. for a partner's benefits. */
+  id?: string;
+  title?: string;
 };
 
 const CURRENCY_OPTIONS: { value: Currency; label: string }[] = [
@@ -36,6 +39,8 @@ export function BenefitsSection({
   onAdd,
   onUpdate,
   onRemove,
+  id = "benefits",
+  title,
 }: BenefitsSectionProps) {
   const s = strings.benefits;
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
@@ -46,8 +51,8 @@ export function BenefitsSection({
 
   return (
     <SectionCard
-      id="benefits"
-      title={s.title}
+      id={id}
+      title={title ?? s.title}
       actions={
         <button
           type="button"

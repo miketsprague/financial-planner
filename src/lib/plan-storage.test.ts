@@ -273,3 +273,61 @@ describe("schema v1 -> v2 migration and household", () => {
     expect(isValidPlan({ ...validPlan, household: bad })).toBe(false);
   });
 });
+
+describe("household UI fields (optional, backward compatible)", () => {
+  const base = {
+    primaryEmployment: "employed",
+    partner: {
+      name: "Sam",
+      currentAge: 33,
+      retirementAge: 65,
+      planningAge: 95,
+      employment: "employed",
+      takeHomeIncome: { amount: 30000, currency: "GBP" },
+      accounts: [],
+      benefits: [],
+    },
+    jointAccounts: [],
+    survivorSpendingRatio: 0.7,
+  };
+  const withHousehold = (household: unknown) =>
+    ({ ...validPlan, household }) as unknown;
+
+  it("loads an older household without names, US flags or filing election", () => {
+    expect(isValidPlan(withHousehold(base))).toBe(true);
+  });
+
+  it("round-trips names, US-person flags and the filing election", () => {
+    const household = {
+      ...base,
+      primaryName: "Mike",
+      primaryIsUsPerson: true,
+      filingElection: "mfs",
+      partner: { ...base.partner, isUsPerson: false },
+    };
+    const result = parsePlanEnvelope(
+      serializePlanEnvelope(withHousehold(household) as Plan),
+    );
+    expect(result.ok && result.plan.household).toEqual(household);
+  });
+
+  it("accepts an empty partner name while it is being edited", () => {
+    expect(
+      isValidPlan(
+        withHousehold({ ...base, partner: { ...base.partner, name: "" } }),
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["an unknown filing election", { ...base, filingElection: "hoh" }],
+    ["a non-boolean primary US flag", { ...base, primaryIsUsPerson: "yes" }],
+    ["a non-string primary name", { ...base, primaryName: 7 }],
+    [
+      "a non-boolean partner US flag",
+      { ...base, partner: { ...base.partner, isUsPerson: 1 } },
+    ],
+  ])("rejects %s", (_label, household) => {
+    expect(isValidPlan(withHousehold(household))).toBe(false);
+  });
+});

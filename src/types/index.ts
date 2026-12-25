@@ -112,6 +112,8 @@ export type EmploymentStatus =
  */
 export type HouseholdMember = {
   name: string;
+  /** US person for tax purposes (citizen/green-card holder). Defaults to false when absent. */
+  isUsPerson?: boolean;
   currentAge: number;
   retirementAge: number;
   planningAge: number;
@@ -122,7 +124,22 @@ export type HouseholdMember = {
   benefits: Benefit[];
 };
 
+/**
+ * US filing election for a couple where at least one is a US person:
+ * `auto` = whichever of married-filing-jointly / separately gives lower tax.
+ */
+export type FilingElection = "auto" | "mfj" | "mfs";
+
+/** Who owns an account in a household. */
+export type AccountOwner = "primary" | "partner" | "joint";
+
 export type Household = {
+  /** Display name of the primary person (the plan's top-level profile). */
+  primaryName?: string;
+  /** Primary person is a US person for tax purposes. Defaults to false when absent. */
+  primaryIsUsPerson?: boolean;
+  /** Defaults to `auto` when absent. */
+  filingElection?: FilingElection;
   /** Employment of the primary person (the plan's top-level profile). */
   primaryEmployment: EmploymentStatus;
   partner: HouseholdMember;

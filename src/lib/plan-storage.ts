@@ -7,6 +7,7 @@ import type {
   CashFlow,
   Currency,
   EmploymentStatus,
+  FilingElection,
   Goal,
   GoalKind,
   Household,
@@ -156,10 +157,32 @@ function isEmployment(value: unknown): value is EmploymentStatus {
   );
 }
 
+const FILING_ELECTIONS: FilingElection[] = ["auto", "mfj", "mfs"];
+
+function isOptional<T>(value: unknown, guard: (v: unknown) => v is T): boolean {
+  return value === undefined || guard(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
+function isFilingElection(value: unknown): value is FilingElection {
+  return (
+    typeof value === "string" &&
+    FILING_ELECTIONS.includes(value as FilingElection)
+  );
+}
+
 function isHouseholdMember(value: unknown): value is HouseholdMember {
   return (
     isRecord(value) &&
-    isNonEmptyString(value.name) &&
+    typeof value.name === "string" &&
+    isOptional(value.isUsPerson, isBoolean) &&
     isFiniteNumber(value.currentAge) &&
     isFiniteNumber(value.retirementAge) &&
     isFiniteNumber(value.planningAge) &&
@@ -176,6 +199,9 @@ function isHousehold(value: unknown): value is Household {
   return (
     isRecord(value) &&
     isEmployment(value.primaryEmployment) &&
+    isOptional(value.primaryName, isString) &&
+    isOptional(value.primaryIsUsPerson, isBoolean) &&
+    isOptional(value.filingElection, isFilingElection) &&
     isHouseholdMember(value.partner) &&
     Array.isArray(value.jointAccounts) &&
     value.jointAccounts.every(isAccount) &&
@@ -246,7 +272,8 @@ export function serializePlanEnvelope(plan: Plan): string {
 }
 
 export type ParseResult =
-  { ok: true; plan: Plan } | { ok: false; error: string };
+  | { ok: true; plan: Plan }
+  | { ok: false; error: string };
 
 /**
  * Parse and validate a JSON string as a plan envelope. Invalid or
