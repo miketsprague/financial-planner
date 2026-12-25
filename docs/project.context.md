@@ -53,14 +53,15 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
   solver/insights behind `NEXT_PUBLIC_FF_HOUSEHOLD_UI`)
 - ✅ Required-portfolio solver (`required-portfolio.ts`; "Your number" card behind
   `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`, off by default and unset in all workflows)
-- ✅ Headline V2 hero (`HeadlineCard`, `src/lib/headline.ts`, flag `NEXT_PUBLIC_FF_HEADLINE_V2`, off
-  by default and unset in all workflows; spec `specs/headline-clarity.spec.md`)
-- ✅ Tax-aware "Your number" (`src/lib/tax-aware-solver.ts`, flag `NEXT_PUBLIC_FF_TAX_AWARE_SOLVER`, off
-  by default; needs Headline V2; spec `specs/tax-aware-solver.spec.md`)
+- ✅ Headline V2 hero (`HeadlineCard`, `src/lib/headline.ts`, flag `NEXT_PUBLIC_FF_HEADLINE_V2`, default on; spec `specs/headline-clarity.spec.md`)
+- ✅ Tax-aware "Your number" (`src/lib/tax-aware-solver.ts`, flag `NEXT_PUBLIC_FF_TAX_AWARE_SOLVER`, default on; needs Headline V2; spec `specs/tax-aware-solver.spec.md`)
 - ✅ Survivor case (`src/lib/survivor-case.ts`, `SurvivorCaseCard`, flag `NEXT_PUBLIC_FF_SURVIVOR_CASE`) and
   dual £/$ headline with editable FX (`src/lib/dual-currency.ts`, `DualCurrencyHeadline`, flag
-  `NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE`, needs Headline V2); both off by default, no new data-model
+  `NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE`, needs Headline V2); both default on, no new data-model
   fields; spec `specs/survivor-case-dual-currency.spec.md`
+- ✅ UI flags default on (HEADLINE_V2, HOUSEHOLD_UI, TAX_AWARE_SOLVER, SURVIVOR_CASE,
+  DUAL_CURRENCY_HEADLINE, SCENARIOS_UI; `false` disables); default plan retires at 50; scenarios UI no longer
+  offers move-to-US / SS claim-age presets (engine retained)
 - ✅ Wrapper gross-to-net tax (`wrapper-tax.ts`), foreign tax credit (`foreign-tax-credit.ts`),
   State Pension / Social Security estimators (`state-benefits.ts`), salary growth and employer
   contributions (`income-growth.ts`), withdrawal-order comparison (`withdrawal-order.ts`) — all

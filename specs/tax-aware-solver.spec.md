@@ -28,7 +28,7 @@ Representative first-year tax applied to all later years (constant gross-up); th
 
 ## Feature flag
 
-`NEXT_PUBLIC_FF_TAX_AWARE_SOLVER=true` at build time (`isTaxAwareSolverEnabled`). Off by default; all other flags unchanged.
+`NEXT_PUBLIC_FF_TAX_AWARE_SOLVER` (`isTaxAwareSolverEnabled`) is on by default; `false` (env, or `localStorage["fp.flags.taxAwareSolver"]`) turns it off. Other flags unchanged.
 
 ## Tests
 

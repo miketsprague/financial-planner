@@ -53,8 +53,10 @@ describe("ScenariosSection", () => {
       screen.getByRole("button", { name: "Retire 2 years earlier" }),
     );
     expect(onAddPreset).toHaveBeenCalledWith({ kind: "retire-earlier" });
-    await user.click(screen.getByRole("button", { name: /Move to the US/ }));
-    expect(onAddPreset).toHaveBeenCalledWith({ kind: "move-to-us" });
+    expect(
+      screen.queryByRole("button", { name: /Move to the US/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Claim age")).not.toBeInTheDocument();
   });
 
   it("explains when a preset does not apply", async () => {
@@ -65,24 +67,6 @@ describe("ScenariosSection", () => {
       screen.getByRole("button", { name: "Retire 2 years later" }),
     );
     expect(screen.getByRole("alert")).toHaveTextContent(/does not apply/);
-  });
-
-  it("submits a Social Security claim-age scenario from user-entered figures", async () => {
-    const user = userEvent.setup();
-    const { onAddPreset } = setup();
-    const button = screen.getByRole("button", {
-      name: "Add Social Security scenario",
-    });
-    expect(button).toBeDisabled();
-    await user.selectOptions(screen.getByLabelText("Claim age"), "67");
-    await user.clear(screen.getByLabelText(/Monthly benefit/));
-    await user.type(screen.getByLabelText(/Monthly benefit/), "2500");
-    await user.click(button);
-    expect(onAddPreset).toHaveBeenCalledWith({
-      kind: "ss-claim-age",
-      claimAge: 67,
-      monthlyBenefit: 2500,
-    });
   });
 
   it("saves a named snapshot", async () => {

@@ -1,21 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { HOUSEHOLD_UI_FLAG, resolveFlag } from "@/lib/feature-flags";
+import { HOUSEHOLD_UI_FLAG } from "@/lib/feature-flags";
+import { useDefaultOnFlag } from "./useDefaultOnFlag";
 
-const subscribe = () => () => {};
-
-function getSnapshot(): boolean {
-  let stored: string | null = null;
-  try {
-    stored = window.localStorage.getItem(HOUSEHOLD_UI_FLAG.storageKey);
-  } catch {
-    // localStorage unavailable (privacy mode); fall back to env only.
-  }
-  return resolveFlag(process.env.NEXT_PUBLIC_FF_HOUSEHOLD_UI, stored);
-}
-
-/** Off on the server/first hydration pass, then read from env/localStorage. */
+/** On by default; off when localStorage or the env var is explicitly "false". */
 export function useHouseholdUiFlag(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return useDefaultOnFlag(
+    HOUSEHOLD_UI_FLAG.storageKey,
+    process.env.NEXT_PUBLIC_FF_HOUSEHOLD_UI,
+  );
 }

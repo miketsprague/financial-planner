@@ -28,18 +28,18 @@ describe("applyPreset", () => {
     const plan = base();
     expect(
       applyPreset(plan, { kind: "retire-earlier" })?.profile.retirementAge,
-    ).toBe(63);
+    ).toBe(48);
     expect(
       applyPreset(plan, { kind: "retire-later", years: 5 })?.profile
         .retirementAge,
-    ).toBe(70);
-    expect(plan.profile.retirementAge).toBe(65);
+    ).toBe(55);
+    expect(plan.profile.retirementAge).toBe(50);
   });
   it("rejects shifts that make the profile invalid or the years invalid", () => {
     expect(
       applyPreset(base(), { kind: "retire-earlier", years: 40 }),
     ).toBeNull();
-    expect(applyPreset(base(), { kind: "retire-later", years: 40 })).toBeNull();
+    expect(applyPreset(base(), { kind: "retire-later", years: 50 })).toBeNull();
     expect(applyPreset(base(), { kind: "retire-later", years: 0 })).toBeNull();
   });
   it("weakens GBP by 15% (more GBP per USD ... value of USD up)", () => {

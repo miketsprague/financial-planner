@@ -15,7 +15,7 @@ Issue: #75. **Status:** Implemented (behind feature flag; UI is the opt-in "Your
 
 Dashboard card "Your number" is off by default. Enable with `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO=true` at build time or `localStorage["fp.flags.requiredPortfolio"] = "true"` in the browser.
 
-`NEXT_PUBLIC_FF_HEADLINE_V2=true` replaces this card with the hero in `specs/headline-clarity.spec.md` (no need to also set `REQUIRED_PORTFOLIO`). Neither flag is set in any workflow, so neither is on in production.
+`NEXT_PUBLIC_FF_HEADLINE_V2=true` replaces this card with the hero in `specs/headline-clarity.spec.md` (no need to also set `REQUIRED_PORTFOLIO`). `HEADLINE_V2` is now on by default (set it to `false` to fall back).
 
 ## Out of scope
 

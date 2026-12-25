@@ -1,6 +1,6 @@
 # Survivor case and dual £/$ headline
 
-Source: `docs/ux/ux-audit-wave-1.md` findings F8 (survivor case has no UI), F9 (no USD figure or visible FX alongside the number) and F10 (unverified assumptions not surfaced). **Status:** Implemented behind two new off-by-default flags.
+Source: `docs/ux/ux-audit-wave-1.md` findings F8 (survivor case has no UI), F9 (no USD figure or visible FX alongside the number) and F10 (unverified assumptions not surfaced). **Status:** Implemented behind two flags that are now **on by default**; an explicit `false` (env or `localStorage`) turns them off.
 
 ## Goal
 
@@ -37,7 +37,7 @@ Controls: who dies first, age at death, survivor spending ratio (writes `survivo
 
 ## Feature flags
 
-`NEXT_PUBLIC_FF_SURVIVOR_CASE=true` and `NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE=true` at build time, or `localStorage` `fp.flags.survivorCase` / `fp.flags.dualCurrencyHeadline` = `"true"`. Both off by default; all existing flags unchanged.
+`NEXT_PUBLIC_FF_SURVIVOR_CASE=true` and `NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE=true` at build time, or `localStorage` `fp.flags.survivorCase` / `fp.flags.dualCurrencyHeadline` = `"true"`. Both default **on**; set `NEXT_PUBLIC_FF_*=false` or `localStorage` `"false"` (which wins over the env) to disable. Other flags unchanged.
 
 ## Limitations
 

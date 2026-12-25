@@ -1,6 +1,6 @@
 # Headline clarity ("Your number" hero)
 
-Source: `docs/ux/ux-audit-wave-1.md` findings F1, F3 (disclosure only) and F4, plus the unverified-assumption part of F10. **Status:** Implemented behind `NEXT_PUBLIC_FF_HEADLINE_V2` (off by default).
+Source: `docs/ux/ux-audit-wave-1.md` findings F1, F3 (disclosure only) and F4, plus the unverified-assumption part of F10. **Status:** Implemented behind `NEXT_PUBLIC_FF_HEADLINE_V2` (on by default; `false` turns it off).
 
 ## Background
 
@@ -25,7 +25,7 @@ With `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO` on, "Your number" sat below five generi
 
 ## Feature flag
 
-`NEXT_PUBLIC_FF_HEADLINE_V2=true` at build time (`isHeadlineV2Enabled`). Off by default; no workflow sets it. Flag state: `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO` (legacy card) is also off by default and unset in every workflow, so the deployed site shows neither card.
+`NEXT_PUBLIC_FF_HEADLINE_V2` (`isHeadlineV2Enabled`) is on by default; `false` (env, or `localStorage["fp.flags.headlineV2"]`) turns it off. Flag state: `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO` (legacy card) is also off by default and unset in every workflow, so the deployed site shows neither card.
 
 ## Out of scope
 

@@ -4,19 +4,19 @@ export const REQUIRED_PORTFOLIO_FLAG = {
   storageKey: "fp.flags.requiredPortfolio",
 } as const;
 
-/** Two-person household editor in the main UI; off unless explicitly enabled. */
+/** Two-person household editor in the main UI; on by default, off when explicitly "false". */
 export const HOUSEHOLD_UI_FLAG = {
   env: "NEXT_PUBLIC_FF_HOUSEHOLD_UI",
   storageKey: "fp.flags.householdUi",
 } as const;
 
-/** Survivor case ("what if one of us dies?") on the dashboard; off unless explicitly enabled. */
+/** Survivor case ("what if one of us dies?") on the dashboard; on by default, off when explicitly "false". */
 export const SURVIVOR_CASE_FLAG = {
   env: "NEXT_PUBLIC_FF_SURVIVOR_CASE",
   storageKey: "fp.flags.survivorCase",
 } as const;
 
-/** Dual £/$ headline with a visible, editable FX rate; off unless explicitly enabled. */
+/** Dual £/$ headline with a visible, editable FX rate; on by default, off when explicitly "false". */
 export const DUAL_CURRENCY_HEADLINE_FLAG = {
   env: "NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE",
   storageKey: "fp.flags.dualCurrencyHeadline",
@@ -27,6 +27,31 @@ export const SCENARIOS_UI_FLAG = {
   env: "NEXT_PUBLIC_FF_SCENARIOS_UI",
   storageKey: "fp.flags.scenariosUi",
 } as const;
+
+/** Headline V2 "Your number" hero; on by default, off when explicitly "false". */
+export const HEADLINE_V2_FLAG = {
+  env: "NEXT_PUBLIC_FF_HEADLINE_V2",
+  storageKey: "fp.flags.headlineV2",
+} as const;
+
+/** Tax-aware "Your number"; on by default, off when explicitly "false". */
+export const TAX_AWARE_SOLVER_FLAG = {
+  env: "NEXT_PUBLIC_FF_TAX_AWARE_SOLVER",
+  storageKey: "fp.flags.taxAwareSolver",
+} as const;
+
+/**
+ * Resolves a default-on flag. An explicit "true"/"false" in localStorage wins, then an explicit
+ * "true"/"false" in the env var; anything else (unset, empty, unrecognised) leaves it on.
+ */
+export function resolveDefaultOnFlag(
+  envValue: string | undefined,
+  storedValue: string | null,
+): boolean {
+  if (storedValue === "true" || storedValue === "false")
+    return storedValue === "true";
+  return envValue !== "false";
+}
 
 /** A flag is on only when its env value or localStorage value is exactly "true". */
 export function resolveFlag(
@@ -100,24 +125,24 @@ export function isCorrelatedMonteCarloEnabled(
 }
 
 /**
- * Headline V2 (UX wave 2B) is hidden unless NEXT_PUBLIC_FF_HEADLINE_V2 is "true". When on, a
- * "Your number" hero leads the page (regardless of NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO) on one
- * consistent today's-money basis with a nominal toggle, a prominent pre-tax caveat and an
- * unverified-assumptions disclosure.
+ * Headline V2 (UX wave 2B) is on unless NEXT_PUBLIC_FF_HEADLINE_V2 is "false". It leads the page
+ * with a "Your number" hero (regardless of NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO) on one consistent
+ * today's-money basis with a nominal toggle, a prominent pre-tax caveat and an unverified-assumptions
+ * disclosure.
  */
 export function isHeadlineV2Enabled(
   value: string | undefined = process.env.NEXT_PUBLIC_FF_HEADLINE_V2,
 ): boolean {
-  return value === "true";
+  return resolveDefaultOnFlag(value, null);
 }
 
 /**
- * Tax-aware "Your number" is hidden unless NEXT_PUBLIC_FF_TAX_AWARE_SOLVER is "true". When on
- * (with the headline V2 hero), the headline pot funds retirement spending after UK/US tax,
- * honours the household's MFJ/MFS election and is labelled "after tax".
+ * Tax-aware "Your number" is on unless NEXT_PUBLIC_FF_TAX_AWARE_SOLVER is "false". With the headline
+ * V2 hero, the headline pot funds retirement spending after UK/US tax, honours the household's
+ * MFJ/MFS election and is labelled "after tax".
  */
 export function isTaxAwareSolverEnabled(
   value: string | undefined = process.env.NEXT_PUBLIC_FF_TAX_AWARE_SOLVER,
 ): boolean {
-  return value === "true";
+  return resolveDefaultOnFlag(value, null);
 }

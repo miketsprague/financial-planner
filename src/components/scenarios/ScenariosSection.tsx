@@ -14,11 +14,8 @@ import {
   type Scenario,
   type ScenarioPreset,
 } from "@/lib/scenarios";
-import { SS_MAX_CLAIM_AGE, SS_MIN_CLAIM_AGE } from "@/lib/state-benefits";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { NumberField } from "@/components/ui/NumberField";
 import { SectionCard } from "@/components/ui/SectionCard";
-import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
 
 type ScenariosSectionProps = {
@@ -34,10 +31,6 @@ type ScenariosSectionProps = {
   onRename: (id: string, name: string) => void;
   onRemove: (id: string) => void;
 };
-
-const SS_CLAIM_AGES = [62, 67, 70].filter(
-  (age) => age >= SS_MIN_CLAIM_AGE && age <= SS_MAX_CLAIM_AGE,
-);
 
 const buttonClass =
   "rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800";
@@ -65,8 +58,6 @@ export function ScenariosSection({
   const s = strings.scenarios;
   const [error, setError] = useState<string | null>(null);
   const [snapshotName, setSnapshotName] = useState("");
-  const [ssAge, setSsAge] = useState("70");
-  const [ssMonthly, setSsMonthly] = useState(0);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -89,7 +80,6 @@ export function ScenariosSection({
     { label: s.presets.retireEarlier, preset: { kind: "retire-earlier" } },
     { label: s.presets.retireLater, preset: { kind: "retire-later" } },
     { label: s.presets.gbpWeakens, preset: { kind: "gbp-weakens" } },
-    { label: s.presets.moveToUs, preset: { kind: "move-to-us" } },
   ];
 
   const removing = scenarios.find((sc) => sc.id === removingId);
@@ -237,12 +227,9 @@ export function ScenariosSection({
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-            {s.moveToUsNote}
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4">
           <form
             className="flex flex-col gap-2"
             onSubmit={(e) => {
@@ -266,47 +253,6 @@ export function ScenariosSection({
                 disabled={!canAdd || !snapshotName.trim()}
               >
                 {s.snapshotAdd}
-              </button>
-            </div>
-          </form>
-
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              add({
-                kind: "ss-claim-age",
-                claimAge: Number(ssAge),
-                monthlyBenefit: ssMonthly,
-              });
-            }}
-          >
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              {s.ssHeading}
-            </h3>
-            <SelectField
-              label={s.ssClaimAge}
-              value={ssAge}
-              onChange={setSsAge}
-              options={SS_CLAIM_AGES.map((age) => ({
-                value: String(age),
-                label: String(age),
-              }))}
-            />
-            <NumberField
-              label={s.ssMonthly}
-              value={ssMonthly}
-              onChange={setSsMonthly}
-              min={0}
-              hint={s.ssHint}
-            />
-            <div>
-              <button
-                type="submit"
-                className={buttonClass}
-                disabled={!canAdd || ssMonthly <= 0}
-              >
-                {s.ssAdd}
               </button>
             </div>
           </form>

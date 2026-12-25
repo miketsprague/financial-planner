@@ -1,6 +1,6 @@
 # Spec: Two-person household model (issue #72)
 
-**Status:** Engine implemented; editor UI implemented behind `NEXT_PUBLIC_FF_HOUSEHOLD_UI` (off by default)
+**Status:** Engine implemented; editor UI implemented behind `NEXT_PUBLIC_FF_HOUSEHOLD_UI` (on by default; `false` turns it off)
 
 ## Summary
 
@@ -24,7 +24,7 @@ Optional `Plan.household` adds a second person to a plan. The plan's top-level `
 
 ## Feature flag
 
-`NEXT_PUBLIC_FF_HOUSEHOLD=true` is the original engine flag (`isHouseholdEnabled()`, no UI callers). The editor UI uses a separate flag, `NEXT_PUBLIC_FF_HOUSEHOLD_UI=true` (or `localStorage["fp.flags.householdUi"] = "true"`); off by default. See "Household UI".
+`NEXT_PUBLIC_FF_HOUSEHOLD=true` is the original engine flag (`isHouseholdEnabled()`, no UI callers). The editor UI uses a separate flag, `NEXT_PUBLIC_FF_HOUSEHOLD_UI` (or `localStorage["fp.flags.householdUi"]`); on by default, `"false"` turns it off. See "Household UI".
 
 ## Acceptance
 
