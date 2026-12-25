@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   isHouseholdEnabled,
   isIncomeGrowthEnabled,
+  isRetirementSensitivityEnabled,
   isScenariosEnabled,
   isStateBenefitsEnabled,
   isWithdrawalOrderEnabled,
@@ -55,5 +56,13 @@ describe("isWithdrawalOrderEnabled", () => {
     expect(isWithdrawalOrderEnabled(undefined)).toBe(false);
     expect(isWithdrawalOrderEnabled("1")).toBe(false);
     expect(isWithdrawalOrderEnabled("true")).toBe(true);
+  });
+});
+
+describe("isRetirementSensitivityEnabled", () => {
+  it("is off unless explicitly 'true'", () => {
+    expect(isRetirementSensitivityEnabled(undefined)).toBe(false);
+    expect(isRetirementSensitivityEnabled("1")).toBe(false);
+    expect(isRetirementSensitivityEnabled("true")).toBe(true);
   });
 });
