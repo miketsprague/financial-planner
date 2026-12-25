@@ -50,7 +50,9 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
 - ✅ UK income tax/NI (`income-tax.ts`) and US federal tax (`us-federal-tax.ts`) engines
 - ✅ Two-person household projection (`household.ts`; engine, flag `NEXT_PUBLIC_FF_HOUSEHOLD`)
 - ✅ Required-portfolio solver (`required-portfolio.ts`; "Your number" card behind
-  `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`)
+  `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`, off by default and unset in all workflows)
+- ✅ Headline V2 hero (`HeadlineCard`, `src/lib/headline.ts`, flag `NEXT_PUBLIC_FF_HEADLINE_V2`, off
+  by default and unset in all workflows; spec `specs/headline-clarity.spec.md`)
 - ✅ Wrapper gross-to-net tax (`wrapper-tax.ts`), foreign tax credit (`foreign-tax-credit.ts`),
   State Pension / Social Security estimators (`state-benefits.ts`), salary growth and employer
   contributions (`income-growth.ts`), withdrawal-order comparison (`withdrawal-order.ts`) — all

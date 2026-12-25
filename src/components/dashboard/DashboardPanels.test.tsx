@@ -38,6 +38,23 @@ describe("DashboardMetrics", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();
   });
+
+  it("labels the success and balance tiles with their basis in headline V2", () => {
+    render(
+      <DashboardMetrics
+        {...base}
+        headlineV2={{ basisSuffix: "(today's money)" }}
+      />,
+    );
+    expect(
+      screen.getByText(strings.dashboard.successProbabilityV2),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `${strings.dashboard.balanceAtRetirementV2} (today's money)`,
+      ),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("getBalanceAtRetirement", () => {

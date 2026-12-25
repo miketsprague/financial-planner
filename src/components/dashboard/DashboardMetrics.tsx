@@ -11,6 +11,8 @@ type DashboardMetricsProps = {
   retirementAge: number;
   successProbability: number;
   balanceAtRetirement: number | null;
+  /** Headline V2: relabels success/balance tiles and states the basis of the balance. */
+  headlineV2?: { basisSuffix: string };
 };
 
 function Metric({
@@ -49,6 +51,7 @@ export function DashboardMetrics({
   retirementAge,
   successProbability,
   balanceAtRetirement,
+  headlineV2,
 }: DashboardMetricsProps) {
   const s = strings.dashboard;
   const successPercent = `${Math.round(successProbability * 100)}%`;
@@ -67,12 +70,16 @@ export function DashboardMetrics({
         />
         <Metric label={s.retirementTargetAge} value={String(retirementAge)} />
         <Metric
-          label={s.successProbability}
+          label={headlineV2 ? s.successProbabilityV2 : s.successProbability}
           value={successPercent}
           tone={successProbability < 0.7 ? "warning" : undefined}
         />
         <Metric
-          label={s.balanceAtRetirement}
+          label={
+            headlineV2
+              ? `${s.balanceAtRetirementV2} ${headlineV2.basisSuffix}`
+              : s.balanceAtRetirement
+          }
           value={
             balanceAtRetirement !== null
               ? formatCurrencyCompact(balanceAtRetirement, currency)
