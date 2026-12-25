@@ -79,3 +79,51 @@ describe("GoalsSection", () => {
     expect(onRemove).toHaveBeenCalledWith(goals[0].id);
   });
 });
+
+describe("GoalsSection editing", () => {
+  const goals = createExamplePlan().goals.slice(0, 1);
+
+  function setup() {
+    const handlers = {
+      onAdd: vi.fn(),
+      onUpdate: vi.fn(),
+      onRemove: vi.fn(),
+    };
+    render(<GoalsSection strings={strings} goals={goals} {...handlers} />);
+    return handlers;
+  }
+
+  it("updates the name, age, amount, currency and kind", async () => {
+    const user = userEvent.setup();
+    const { onUpdate } = setup();
+    await user.type(screen.getByLabelText(strings.goals.name), "x");
+    await user.type(screen.getByLabelText(strings.goals.age), "1");
+    await user.type(screen.getByLabelText(strings.goals.amount), "1");
+    await user.selectOptions(
+      screen.getByLabelText(strings.goals.currency),
+      "USD",
+    );
+    const kind = screen.getByLabelText(strings.goals.kind) as HTMLSelectElement;
+    const other = Array.from(kind.options).find((o) => o.value !== kind.value);
+    await user.selectOptions(kind, other!.value);
+    const changed = onUpdate.mock.calls.flatMap(([, c]) => Object.keys(c));
+    expect(new Set(changed)).toEqual(
+      new Set(["name", "age", "amount", "currency", "kind"]),
+    );
+  });
+
+  it("removes a goal only after confirmation", async () => {
+    const user = userEvent.setup();
+    const { onRemove } = setup();
+    await user.click(
+      screen.getByRole("button", { name: strings.goals.remove }),
+    );
+    expect(onRemove).not.toHaveBeenCalled();
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: strings.data.confirm,
+      }),
+    );
+    expect(onRemove).toHaveBeenCalledWith(goals[0].id);
+  });
+});

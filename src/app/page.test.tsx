@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Home from "./page";
+import { expectNoStructuralA11yIssues } from "@/test-a11y";
 
 function makeStore() {
   const store = new Map<string, string>();
@@ -85,5 +86,18 @@ describe("Home page", () => {
     expect(
       screen.getAllByDisplayValue(/UK workplace pension/i).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("Home page accessibility", () => {
+  it("has no structural a11y issues, one h1 and a skip link", () => {
+    const { container } = render(<Home />);
+    expectNoStructuralA11yIssues(container);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /skip/i })).toHaveAttribute(
+      "href",
+      "#main-content",
+    );
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
   });
 });
