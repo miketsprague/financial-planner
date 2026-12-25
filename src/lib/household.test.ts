@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { projectHousehold } from "./household";
+import { createSoloHousehold, projectHousehold } from "./household";
 import { projectPlan } from "./calculations";
 import { createExamplePlan } from "./example-plan";
 import type { Household, Plan } from "@/types";
@@ -7,6 +7,7 @@ import type { Household, Plan } from "@/types";
 function basePlan(): Plan {
   return {
     ...createExamplePlan(),
+    household: createSoloHousehold({ isUsPerson: false }),
     profile: {
       currentAge: 60,
       retirementAge: 65,
@@ -102,13 +103,16 @@ function withHousehold(
 }
 
 describe("projectHousehold", () => {
-  it("returns an empty projection without a household", () => {
-    expect(projectHousehold(basePlan())).toEqual([]);
+  it("projects a household of one the same as the primary alone", () => {
+    const plan = basePlan();
+    expect(projectHousehold(plan).map((p) => p.closingBalance)).toEqual(
+      projectPlan(plan).map((p) => p.closingBalance),
+    );
   });
 
   it("returns an empty projection when the partner profile is invalid", () => {
     const plan = withHousehold();
-    plan.household!.partner.retirementAge = 50;
+    plan.household.partner!.retirementAge = 50;
     expect(projectHousehold(plan)).toEqual([]);
   });
 
@@ -124,7 +128,7 @@ describe("projectHousehold", () => {
 
   it("stops each person's income at their own retirement age", () => {
     const plan = withHousehold();
-    plan.household!.partner.retirementAge = 68;
+    plan.household.partner!.retirementAge = 68;
     const points = projectHousehold(plan);
     expect(points.find((p) => p.age === 66)!.earnedIncome).toBe(20000);
     expect(points.find((p) => p.age === 68)!.earnedIncome).toBe(0);
@@ -132,8 +136,8 @@ describe("projectHousehold", () => {
 
   it("gives non-working people no income", () => {
     const plan = withHousehold();
-    plan.household!.partner.employment = "not-working";
-    plan.household!.primaryEmployment = "retired";
+    plan.household.partner!.employment = "not-working";
+    plan.household.primaryEmployment = "retired";
     expect(projectHousehold(plan)[0].earnedIncome).toBe(0);
   });
 
@@ -154,7 +158,7 @@ describe("projectHousehold", () => {
   it("switches the survivor to the higher deceased state benefit", () => {
     const plan = withHousehold({}, 70);
     plan.profile.planningAge = 66;
-    plan.household!.partner.benefits[0].annualAmount = 12000;
+    plan.household.partner!.benefits[0].annualAmount = 12000;
     const point = projectHousehold(plan).find((p) => p.age === 68)!;
     expect(point.primaryAlive).toBe(false);
     expect(point.benefits).toBe(12000);
@@ -162,8 +166,8 @@ describe("projectHousehold", () => {
 
   it("does not transfer non-state benefits to the survivor", () => {
     const plan = withHousehold({}, 66);
-    plan.household!.partner.benefits[0] = {
-      ...plan.household!.partner.benefits[0],
+    plan.household.partner!.benefits[0] = {
+      ...plan.household.partner!.benefits[0],
       kind: "other",
       annualAmount: 9000,
     };
@@ -173,15 +177,15 @@ describe("projectHousehold", () => {
 
   it("keeps the deceased's accounts available to the survivor", () => {
     const plan = withHousehold({}, 61);
-    plan.household!.partner.retirementAge = 61;
+    plan.household.partner!.retirementAge = 61;
     const point = projectHousehold(plan).find((p) => p.age === 70)!;
     expect(point.closingBalance).toBeGreaterThan(0);
   });
 
   it("stops the deceased's contributions and income", () => {
     const plan = withHousehold({}, 61);
-    plan.household!.partner.retirementAge = 61;
-    plan.household!.partner.accounts[0].annualContribution = 5000;
+    plan.household.partner!.retirementAge = 61;
+    plan.household.partner!.accounts[0].annualContribution = 5000;
     const point = projectHousehold(plan).find((p) => p.age === 63)!;
     expect(point.earnedIncome).toBe(40000);
     expect(point.contribution).toBe(0);
@@ -189,8 +193,8 @@ describe("projectHousehold", () => {
 
   it("continues joint-account contributions while either person works", () => {
     const plan = withHousehold();
-    plan.household!.jointAccounts[0].annualContribution = 1000;
-    plan.household!.partner.retirementAge = 68;
+    plan.household.jointAccounts[0].annualContribution = 1000;
+    plan.household.partner!.retirementAge = 68;
     const points = projectHousehold(plan);
     expect(points.find((p) => p.age === 66)!.contribution).toBe(1000);
     expect(points.find((p) => p.age === 68)!.contribution).toBe(0);
@@ -204,9 +208,9 @@ describe("projectHousehold", () => {
 
   it("handles a younger partner via the age offset", () => {
     const plan = withHousehold();
-    plan.household!.partner.currentAge = 55;
-    plan.household!.partner.retirementAge = 60;
-    plan.household!.partner.planningAge = 65;
+    plan.household.partner!.currentAge = 55;
+    plan.household.partner!.retirementAge = 60;
+    plan.household.partner!.planningAge = 65;
     const points = projectHousehold(plan);
     expect(points[0].partnerAge).toBe(55);
     expect(points[points.length - 1].age).toBe(70);
@@ -215,10 +219,10 @@ describe("projectHousehold", () => {
   it("reports a shortfall when pooled balances run out", () => {
     const plan = withHousehold();
     plan.accounts[0].balance = 0;
-    plan.household!.partner.accounts[0].balance = 0;
-    plan.household!.jointAccounts[0].balance = 0;
+    plan.household.partner!.accounts[0].balance = 0;
+    plan.household.jointAccounts[0].balance = 0;
     plan.cashFlow.takeHomeIncome.amount = 0;
-    plan.household!.partner.takeHomeIncome.amount = 0;
+    plan.household.partner!.takeHomeIncome.amount = 0;
     expect(projectHousehold(plan).some((p) => p.shortfall > 0)).toBe(true);
   });
 

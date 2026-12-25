@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { solveTaxAwareRequiredPortfolio } from "./tax-aware-solver";
 import { solveRequiredPortfolio } from "./required-portfolio";
 import { createExamplePlan } from "./example-plan";
+import { createSoloHousehold } from "./household";
+import { setPrimaryUsPerson } from "./household-edit";
 import type { Account, AccountType, Plan } from "@/types";
 
 const account = (
@@ -34,6 +36,7 @@ function base(accounts: Account[], spending = 40_000): Plan {
       ...p.cashFlow,
       retirementSpending: { amount: spending, currency: "GBP" },
     },
+    household: createSoloHousehold({ isUsPerson: false }),
     accounts,
     goals: [],
     benefits: [],
@@ -158,7 +161,7 @@ describe("solveTaxAwareRequiredPortfolio", () => {
 
   it("applies no US tax when no household member is a US person", () => {
     const plan = household(base([account("k", "us-401k", 500_000, "USD")]));
-    plan.household!.primaryIsUsPerson = false;
+    plan.household.primaryIsUsPerson = false;
     const r = solveTaxAwareRequiredPortfolio(plan)!;
     expect(r.filing.applied).toBe("none");
     expect(r.filing.requested).toBe("none");
@@ -203,14 +206,16 @@ describe("solveTaxAwareRequiredPortfolio", () => {
     bad.profile.retirementAge = 10;
     expect(solveTaxAwareRequiredPortfolio(bad)).toBeNull();
     const badHousehold = household(base([]));
-    badHousehold.household!.partner.planningAge = 1;
+    badHousehold.household.partner!.planningAge = 1;
     expect(solveTaxAwareRequiredPortfolio(badHousehold)).toBeNull();
   });
 
-  it("applies US tax for a US person who has not created a household", () => {
-    const plan = base([account("sipp", "uk-sipp", 400_000)]);
-    plan.profile.isUsPerson = true;
-    expect(plan.household).toBeUndefined();
+  it("applies US tax for a US person in a household of one", () => {
+    const plan = setPrimaryUsPerson(
+      base([account("sipp", "uk-sipp", 400_000)]),
+      true,
+    );
+    expect(plan.household.partner).toBeUndefined();
     expect(solveTaxAwareRequiredPortfolio(plan)!.filing.applied).not.toBe(
       "none",
     );

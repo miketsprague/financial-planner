@@ -5,19 +5,19 @@ import { useHeadlineSolve } from "@/hooks/useHeadlineSolve";
 import { getLocaleStrings } from "@/locales";
 import { createExamplePlan } from "@/lib/example-plan";
 import { expectNoStructuralA11yIssues } from "@/test-a11y";
+import { setPrimaryUsPerson } from "@/lib/household-edit";
 import type { Plan } from "@/types";
 
 const strings = getLocaleStrings("en-GB");
 
 type Options = {
   plan?: Plan;
-  taxAware?: boolean;
   onGbpPerUsdChange?: (rate: number) => void;
 };
 
-function Harness({ plan, taxAware = false, onGbpPerUsdChange }: Options) {
+function Harness({ plan, onGbpPerUsdChange = () => {} }: Options) {
   const resolved = plan ?? createExamplePlan();
-  const solved = useHeadlineSolve(resolved, taxAware);
+  const solved = useHeadlineSolve(resolved);
   return (
     <HeadlineDetails
       strings={strings}
@@ -55,13 +55,13 @@ function householdPlan(): Plan {
 }
 
 describe("HeadlineDetails", () => {
-  it("is collapsed by default and explains the before-tax caveat", () => {
+  it("is collapsed by default and explains that the number is after tax", () => {
     setup();
     expect(screen.getByTestId("calculation-details")).not.toHaveAttribute(
       "open",
     );
     expect(screen.getByTestId("tax-caveat")).toHaveTextContent(
-      strings.headline.taxCaveatTitle,
+      strings.headline.taxAware.noteTitle,
     );
   });
 
@@ -73,38 +73,29 @@ describe("HeadlineDetails", () => {
     window.location.hash = "";
   });
 
-  it("shows the target chance and discloses unverified tax figures and years", () => {
+  it("shows the target chance and tax years without per-figure unverified badges", () => {
     setup();
     expect(screen.getByTestId("target-chance")).toHaveTextContent("90%");
     const d = screen.getByTestId("assumptions-disclosure");
-    expect(d).toHaveTextContent(strings.headline.assumptionsUnverifiedBadge);
     expect(d).toHaveTextContent("UK 2026/27 · US 2026");
+    expect(d).not.toHaveTextContent(/unverified/i);
+    expect(screen.queryByTestId("tax-unverified")).not.toBeInTheDocument();
   });
 
-  it("shows the after-tax breakdown, filing and unverified note when tax-aware", () => {
-    setup({ taxAware: true, plan: householdPlan() });
-    expect(screen.getByTestId("tax-caveat")).toHaveTextContent(
-      strings.headline.taxAware.noteTitle,
-    );
+  it("shows the after-tax breakdown and filing status for a couple", () => {
+    setup({ plan: householdPlan() });
     expect(screen.getByTestId("tax-filing")).toHaveTextContent(
       /married filing separately/,
     );
-    expect(screen.getByTestId("tax-unverified")).toBeInTheDocument();
     expect(screen.getByTestId("tax-assumptions")).toBeInTheDocument();
   });
 
   it("shows no US tax note when nobody is a US person", () => {
-    const plan = createExamplePlan();
-    plan.profile.isUsPerson = false;
-    setup({ taxAware: true, plan });
+    const plan = setPrimaryUsPerson(createExamplePlan(), false);
+    setup({ plan });
     expect(screen.getByTestId("tax-filing")).toHaveTextContent(
       strings.headline.taxAware.filingNone,
     );
-  });
-
-  it("omits the tax breakdown when the tax-aware flag is off", () => {
-    setup();
-    expect(screen.queryByTestId("tax-breakdown")).not.toBeInTheDocument();
   });
 
   it("still shows the assumptions when the plan cannot be solved", () => {
@@ -115,12 +106,7 @@ describe("HeadlineDetails", () => {
     expect(screen.queryByTestId("tax-caveat")).not.toBeInTheDocument();
   });
 
-  it("hides the dual-currency block unless an FX handler is supplied", () => {
-    setup();
-    expect(screen.queryByTestId("dual-currency")).not.toBeInTheDocument();
-  });
-
-  it("shows the number in both currencies and reports FX edits when enabled", () => {
+  it("shows the number in both currencies and reports FX edits", () => {
     const onGbpPerUsdChange = vi.fn();
     setup({ onGbpPerUsdChange });
     expect(screen.getByTestId("dual-currency")).toBeInTheDocument();
@@ -131,7 +117,7 @@ describe("HeadlineDetails", () => {
   });
 
   it("has no structural a11y issues", () => {
-    const { container } = setup({ onGbpPerUsdChange: vi.fn() });
+    const { container } = setup();
     expectNoStructuralA11yIssues(container);
   });
 });

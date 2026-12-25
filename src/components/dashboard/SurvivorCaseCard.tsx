@@ -16,11 +16,9 @@ import { SelectField } from "@/components/ui/SelectField";
 type SurvivorCaseCardProps = {
   strings: LocaleStrings;
   plan: Plan;
-  /** Solve the pots after UK/US tax (NEXT_PUBLIC_FF_TAX_AWARE_SOLVER). */
-  taxAware?: boolean;
   onSpendingRatioChange: (ratio: number) => void;
-  /** Creates a household and brings its editor into view. */
-  onAddPartner?: () => void;
+  /** Adds a partner and brings their editor into view. */
+  onAddPartner: () => void;
 };
 
 const DEFAULT_DEATH_AGE = 80;
@@ -32,7 +30,6 @@ function fill(template: string, values: Record<string, string>): string {
 export function SurvivorCaseCard({
   strings,
   plan,
-  taxAware = false,
   onSpendingRatioChange,
   onAddPartner,
 }: SurvivorCaseCardProps) {
@@ -46,26 +43,22 @@ export function SurvivorCaseCard({
     () => normaliseSurvivorInput(plan, input),
     [plan, input],
   );
-  const result = useMemo(
-    () => computeSurvivorCase(plan, input, { taxAware }),
-    [plan, input, taxAware],
-  );
+  const result = useMemo(() => computeSurvivorCase(plan, input), [plan, input]);
 
-  if (!household) {
+  const { partner } = household;
+  if (!partner) {
     return (
       <SectionCard id="survivor-case" title={s.title}>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {s.noHousehold}
         </p>
-        {onAddPartner && (
-          <button
-            type="button"
-            onClick={onAddPartner}
-            className="mt-3 min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            {s.addPartner}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onAddPartner}
+          className="mt-3 min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          {s.addPartner}
+        </button>
       </SectionCard>
     );
   }
@@ -82,8 +75,7 @@ export function SurvivorCaseCard({
   const currency = plan.profile.reportingCurrency;
   const money = (value: number) => formatCurrencyCompact(value, currency);
   const primaryName = household.primaryName || strings.household.owners.primary;
-  const partnerName =
-    household.partner.name || strings.household.owners.partner;
+  const partnerName = partner.name || strings.household.owners.partner;
   const names = {
     primary: primaryName,
     partner: partnerName,
@@ -187,7 +179,7 @@ function Result({
             {money(result.requiredPot)}
           </p>
           <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-            {result.afterTax ? s.afterTaxBadge : s.beforeTaxBadge}
+            {s.afterTaxBadge}
           </span>
         </div>
         <p
@@ -249,39 +241,17 @@ function Result({
         </div>
       )}
 
-      {result.usesUnverifiedFigures && (
-        <div
-          role="note"
-          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-          data-testid="survivor-unverified"
-        >
-          <p className="font-semibold">{s.unverifiedTitle}</p>
-          <p className="mt-1">{s.unverified}</p>
-        </div>
-      )}
-
       <details
         className="rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800"
         data-testid="survivor-disclosure"
       >
         <summary className="cursor-pointer font-medium text-zinc-900 dark:text-zinc-100">
-          {s.disclosureSummary}{" "}
-          <span
-            className={[
-              "ml-2 rounded-full px-2 py-0.5 text-xs font-semibold",
-              result.usesUnverifiedFigures
-                ? "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
-                : "bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-200",
-            ].join(" ")}
-          >
-            {result.usesUnverifiedFigures ? s.unverifiedBadge : s.verifiedBadge}
-          </span>
+          {s.disclosureSummary}
         </summary>
         <div className="mt-3 flex flex-col gap-2 text-zinc-700 dark:text-zinc-300">
           <p>
             {s.taxYears}: {result.taxYearLabel}
           </p>
-          <p>{result.usesUnverifiedFigures ? s.unverified : s.verified}</p>
           <ul className="list-disc pl-5">
             {result.assumptions.map((point) => (
               <li key={point}>{point}</li>

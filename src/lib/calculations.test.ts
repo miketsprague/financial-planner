@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { createSoloHousehold } from "./household";
 import {
   allocateCashFlow,
   computeAnnualSavings,
@@ -29,6 +30,7 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
 
 function makePlan(overrides: Partial<Plan> = {}): Plan {
   return {
+    household: overrides.household ?? createSoloHousehold({}),
     profile: {
       currentAge: 35,
       retirementAge: 65,

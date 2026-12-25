@@ -1,10 +1,12 @@
 import type { Plan } from "@/types";
-import { isValidProjectionProfile, projectPlan } from "./calculations";
+import { isValidProjectionProfile } from "./calculations";
+import { normalizePlan } from "./household";
 import { normalizeGbpPerUsd } from "./currency";
 import { runMonteCarloSimulation } from "./monte-carlo";
 import { isValidPlan } from "./plan-storage";
-import { solveRequiredPortfolio } from "./required-portfolio";
+import { projectForPlan } from "./plan-engine";
 import { estimateSocialSecurity } from "./state-benefits";
+import { solveTaxAwareRequiredPortfolio } from "./tax-aware-solver";
 
 export const SCENARIO_FILE_KIND = "financial-planner-scenarios";
 export const SCENARIO_FILE_VERSION = 1;
@@ -152,9 +154,9 @@ export function compareScenarios(scenarios: Scenario[]): ScenarioSummary[] {
   return scenarios.map(({ id, name, plan }) => ({
     id,
     name,
-    requiredPot: solveRequiredPortfolio(plan)?.requiredPot ?? null,
+    requiredPot: solveTaxAwareRequiredPortfolio(plan)?.requiredPot ?? null,
     successProbability: runMonteCarloSimulation(plan).successProbability,
-    balanceByAge: projectPlan(plan).map((p) => ({
+    balanceByAge: projectForPlan(plan).map((p) => ({
       age: p.age,
       balance: p.closingBalance,
     })),
@@ -212,7 +214,7 @@ export function parseScenarios(raw: string): ScenarioParseResult {
       return fail("A scenario in that file is invalid.");
     }
     ids.add(s.id);
-    scenarios.push({ id: s.id, name: s.name, plan: s.plan });
+    scenarios.push({ id: s.id, name: s.name, plan: normalizePlan(s.plan) });
   }
   return { ok: true, scenarios };
 }

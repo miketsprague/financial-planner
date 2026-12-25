@@ -12,6 +12,7 @@ import {
   serializePlanEnvelope,
 } from "./plan-storage";
 import { createExamplePlan } from "./example-plan";
+import { createSoloHousehold } from "./household";
 import type { Plan } from "@/types";
 
 const validPlan: Plan = createExamplePlan();
@@ -141,7 +142,7 @@ describe("parsePlanEnvelope", () => {
   });
 
   it("rejects an envelope with an unsupported schema version", () => {
-    const envelope = { ...createPlanEnvelope(validPlan), schemaVersion: 3 };
+    const envelope = { ...createPlanEnvelope(validPlan), schemaVersion: 4 };
     const result = parsePlanEnvelope(JSON.stringify(envelope));
     expect(result.ok).toBe(false);
   });
@@ -213,7 +214,7 @@ describe("localStorage persistence", () => {
   });
 });
 
-describe("schema v1 -> v2 migration and household", () => {
+describe("schema migration and household", () => {
   const household = {
     primaryEmployment: "employed",
     partner: {
@@ -230,18 +231,48 @@ describe("schema v1 -> v2 migration and household", () => {
     survivorSpendingRatio: 0.7,
   };
 
-  it("stamps schema version 2 on new envelopes", () => {
-    expect(createPlanEnvelope(validPlan).schemaVersion).toBe(2);
+  it("stamps schema version 3 on new envelopes", () => {
+    expect(createPlanEnvelope(validPlan).schemaVersion).toBe(3);
   });
 
-  it("loads a v1 envelope unchanged, without a household", () => {
-    const v1 = { ...createPlanEnvelope(validPlan), schemaVersion: 1 };
-    const result = parsePlanEnvelope(JSON.stringify(v1));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.plan).toEqual(validPlan);
-      expect(result.plan.household).toBeUndefined();
-    }
+  it.each([1, 2])(
+    "loads a v%i envelope saved without a household as a household of one, other fields unchanged",
+    (version) => {
+      const { household: _h, ...legacy } = validPlan;
+      void _h;
+      const saved = {
+        schemaVersion: version,
+        updatedAt: "2025-01-01T00:00:00.000Z",
+        plan: { ...legacy, profile: { ...legacy.profile, isUsPerson: false } },
+      };
+      const result = parsePlanEnvelope(JSON.stringify(saved));
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.plan).toEqual({
+          ...saved.plan,
+          household: createSoloHousehold({ isUsPerson: false }),
+        });
+        expect(result.plan.household.partner).toBeUndefined();
+        expect(result.plan.household.primaryIsUsPerson).toBe(false);
+      }
+    },
+  );
+
+  it("keeps a saved single US person a US person when upgrading", () => {
+    const { household: _h, ...legacy } = validPlan;
+    void _h;
+    const saved = {
+      schemaVersion: 2,
+      updatedAt: "2025-01-01T00:00:00.000Z",
+      plan: { ...legacy, profile: { ...legacy.profile, isUsPerson: true } },
+    };
+    const result = parsePlanEnvelope(JSON.stringify(saved));
+    expect(result.ok && result.plan.household.primaryIsUsPerson).toBe(true);
+  });
+
+  it("accepts a household of one", () => {
+    const solo = createSoloHousehold({ isUsPerson: false });
+    expect(isValidPlan({ ...validPlan, household: solo })).toBe(true);
   });
 
   it("round-trips a plan with a household", () => {

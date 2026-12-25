@@ -34,14 +34,7 @@ export function DualCurrencyHeadline({
       className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800"
       data-testid="dual-currency"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="font-medium text-zinc-900 dark:text-zinc-100">
-          {s.title}
-        </p>
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-          {s.unverifiedBadge}
-        </span>
-      </div>
+      <p className="font-medium text-zinc-900 dark:text-zinc-100">{s.title}</p>
 
       {dual ? (
         <>

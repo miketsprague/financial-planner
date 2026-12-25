@@ -109,10 +109,26 @@ describe("Home page accessibility", () => {
   });
 });
 
+describe("Home page consolidated core", () => {
+  it("shows one advisor disclosure, the after-tax number and every section by default", () => {
+    vi.stubGlobal("localStorage", makeStore());
+    render(<Home />);
+    expect(screen.getAllByTestId("advisor-disclosure")).toHaveLength(1);
+    expect(screen.getByTestId("required-pot")).toBeInTheDocument();
+    expect(screen.getByTestId("tax-caveat")).toBeInTheDocument();
+    expect(screen.getByTestId("dual-currency")).toBeInTheDocument();
+    expect(screen.getByLabelText("Plan for")).toHaveValue("single");
+    expect(
+      screen.getByRole("button", { name: "Add a partner" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/unverified/i)).not.toBeInTheDocument();
+  });
+});
+
 describe("Home page household mode", () => {
   const PLAN_KEY = "financial-planner:us-uk-plan:v1";
 
-  function seedHouseholdPlan(flagOn: boolean) {
+  function seedHouseholdPlan() {
     const plan = createExamplePlan();
     const store = makeStore();
     store.setItem(
@@ -122,7 +138,6 @@ describe("Home page household mode", () => {
         household: createDefaultHousehold(plan),
       }),
     );
-    if (!flagOn) store.setItem("fp.flags.householdUi", "false");
     vi.stubGlobal("localStorage", store);
   }
 
@@ -134,16 +149,15 @@ describe("Home page household mode", () => {
     expect(screen.queryByTestId("household-notice-unsupported")).toBeNull();
   });
 
-  it("never silently shows a household plan as single-person when the flag is off", () => {
-    seedHouseholdPlan(false);
+  it("always shows the partner editor for a household plan", () => {
+    seedHouseholdPlan();
     render(<Home />);
-    expect(screen.getByTestId("household-notice-unsupported")).toBeVisible();
-    expect(screen.queryByLabelText("Plan for")).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Partner" })).toBeNull();
+    expect(screen.getByLabelText("Plan for")).toHaveValue("couple");
+    expect(screen.getByRole("group", { name: "Partner" })).toBeVisible();
   });
 
-  it("shows the household editor, owner selectors and partner benefits when the flag is on", async () => {
-    seedHouseholdPlan(true);
+  it("shows the household editor, owner selectors and partner benefits", async () => {
+    seedHouseholdPlan();
     render(<Home />);
     expect(
       screen.getByRole("heading", { name: "Who is in the plan?" }),
@@ -174,7 +188,7 @@ describe("Home page household mode", () => {
   it("explains invalid partner ages instead of showing numbers", () => {
     const plan = createExamplePlan();
     const household = createDefaultHousehold(plan);
-    household.partner.retirementAge = household.partner.currentAge - 1;
+    household.partner!.retirementAge = household.partner!.currentAge - 1;
     const store = makeStore();
     store.setItem(PLAN_KEY, serializePlanEnvelope({ ...plan, household }));
     vi.stubGlobal("localStorage", store);
@@ -183,7 +197,7 @@ describe("Home page household mode", () => {
   });
 
   it("works together with the headline v2 hero", async () => {
-    seedHouseholdPlan(true);
+    seedHouseholdPlan();
     vi.resetModules();
     const { default: HomeV2 } = await import("./page");
     render(<HomeV2 />);
@@ -198,20 +212,18 @@ describe("Home page household mode", () => {
 describe("Home page scenarios UI", () => {
   const SCENARIOS_KEY = "financial-planner:scenarios:v1";
 
-  it("hides the scenario and sensitivity sections when the flag is explicitly false", () => {
-    const store = makeStore();
-    store.setItem("fp.flags.scenariosUi", "false");
-    vi.stubGlobal("localStorage", store);
+  it("always shows the scenario and sensitivity sections", () => {
+    vi.stubGlobal("localStorage", makeStore());
     render(<Home />);
     expect(
-      screen.queryByRole("heading", { name: "Compare scenarios" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: "Compare scenarios" }),
+    ).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: /When could you retire/ }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: /When could you retire/ }),
+    ).toBeInTheDocument();
   });
 
-  it("adds, persists and removes a scenario when the flag is on", async () => {
+  it("adds, persists and removes a scenario", async () => {
     const user = userEvent.setup();
     const store = makeStore();
     vi.stubGlobal("localStorage", store);

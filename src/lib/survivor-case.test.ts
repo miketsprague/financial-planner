@@ -5,7 +5,11 @@ import {
   normaliseSurvivorInput,
 } from "./survivor-case";
 import { solveRequiredPortfolio } from "./required-portfolio";
-import { solveSingleFilerYear } from "./tax-aware-solver";
+import {
+  solveSingleFilerYear,
+  solveTaxAwareRequiredPortfolio,
+} from "./tax-aware-solver";
+import { removePartner } from "./household-edit";
 import { projectHousehold } from "./household";
 import { createExamplePlan } from "./example-plan";
 import type { Account, AccountType, Benefit, Plan } from "@/types";
@@ -84,8 +88,8 @@ function householdPlan(opts: { usPerson?: boolean } = {}): Plan {
 }
 
 describe("normaliseSurvivorInput", () => {
-  it("returns null without a household", () => {
-    const plan = { ...householdPlan(), household: undefined };
+  it("returns null without a partner", () => {
+    const plan = removePartner(householdPlan());
     expect(
       normaliseSurvivorInput(plan, { deceased: "primary", deathAge: 80 }),
     ).toBeNull();
@@ -93,7 +97,7 @@ describe("normaliseSurvivorInput", () => {
 
   it("returns null when the household ages are invalid", () => {
     const plan = householdPlan();
-    plan.household!.partner.retirementAge = 50;
+    plan.household.partner!.retirementAge = 50;
     expect(
       normaliseSurvivorInput(plan, { deceased: "primary", deathAge: 80 }),
     ).toBeNull();
@@ -133,9 +137,9 @@ describe("applySurvivorScenario", () => {
       deathAge: 61,
       spendingRatio: 0.5,
     });
-    expect(next.household!.partner.planningAge).toBe(61);
-    expect(next.household!.partner.retirementAge).toBe(61);
-    expect(next.household!.survivorSpendingRatio).toBe(0.5);
+    expect(next.household.partner!.planningAge).toBe(61);
+    expect(next.household.partner!.retirementAge).toBe(61);
+    expect(next.household.survivorSpendingRatio).toBe(0.5);
     expect(next.profile.planningAge).toBe(90);
     expect(JSON.stringify(plan)).toBe(before);
   });
@@ -147,26 +151,25 @@ describe("applySurvivorScenario", () => {
       spendingRatio: 0.7,
     });
     expect(next.profile.planningAge).toBe(75);
-    expect(next.household!.partner.planningAge).toBe(90);
+    expect(next.household.partner!.planningAge).toBe(90);
   });
 });
 
 describe("computeSurvivorCase", () => {
-  it("returns null without a valid household", () => {
-    const plan = { ...householdPlan(), household: undefined };
+  it("returns null without a partner or with an invalid household", () => {
+    const plan = removePartner(householdPlan());
     expect(
       computeSurvivorCase(plan, { deceased: "primary", deathAge: 80 }),
     ).toBeNull();
   });
 
-  it("matches the household solver for the baseline pot", () => {
+  it("matches the tax-aware solver for the baseline pot", () => {
     const plan = householdPlan();
     const r = computeSurvivorCase(plan, { deceased: "primary", deathAge: 80 })!;
     expect(r.bothLiveRequiredPot).toBeCloseTo(
-      solveRequiredPortfolio(plan)!.requiredPot,
+      solveTaxAwareRequiredPortfolio(plan)!.requiredPot,
       6,
     );
-    expect(r.afterTax).toBe(false);
   });
 
   it("needs a smaller pot when the survivor keeps less spending", () => {
@@ -258,19 +261,17 @@ describe("computeSurvivorCase", () => {
 
   it("skips survivor tax while the survivor is still working", () => {
     const plan = householdPlan();
-    plan.household!.partner.retirementAge = 80;
-    plan.household!.partner.planningAge = 95;
+    plan.household.partner!.retirementAge = 80;
+    plan.household.partner!.planningAge = 95;
     const r = computeSurvivorCase(plan, { deceased: "primary", deathAge: 61 })!;
     expect(r.firstSurvivorYear!.tax).toBeNull();
   });
 
   it("solves after tax, needing a larger pot than before tax", () => {
     const plan = householdPlan({ usPerson: true });
-    const input = { deceased: "partner", deathAge: 80 } as const;
-    const pre = computeSurvivorCase(plan, input)!;
-    const post = computeSurvivorCase(plan, input, { taxAware: true })!;
-    expect(post.afterTax).toBe(true);
-    expect(post.requiredPot).toBeGreaterThan(pre.requiredPot);
+    const r = computeSurvivorCase(plan, { deceased: "partner", deathAge: 80 })!;
+    const preTax = solveRequiredPortfolio(plan)!;
+    expect(r.bothLiveRequiredPot).toBeGreaterThan(preTax.requiredPot);
   });
 
   it("reports the gap between the projected balance and the survivor number", () => {

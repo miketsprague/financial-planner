@@ -9,8 +9,8 @@ describe("computeHeadlineFigures with a household", () => {
     const plan = createExamplePlan();
     plan.assumptions.inflationRate = 0.03;
     plan.household = createDefaultHousehold(plan);
-    plan.household.partner.retirementAge = plan.profile.retirementAge + 5;
-    plan.household.partner.planningAge = plan.profile.planningAge + 5;
+    plan.household.partner!.retirementAge = plan.profile.retirementAge + 5;
+    plan.household.partner!.planningAge = plan.profile.planningAge + 5;
     const years = plan.profile.retirementAge + 5 - plan.profile.currentAge;
 
     const f = computeHeadlineFigures(plan, 0, 1_000_000, "todays");

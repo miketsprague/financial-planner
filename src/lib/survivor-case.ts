@@ -14,7 +14,6 @@ import {
   hasUsPerson,
   isPrimaryUsPerson,
 } from "./household";
-import { solveRequiredPortfolio } from "./required-portfolio";
 import {
   solveSingleFilerYear,
   solveTaxAwareRequiredPortfolio,
@@ -64,8 +63,6 @@ export type SurvivorCaseResult = {
   difference: number | null;
   /** Monte Carlo success probability at `requiredPot`. */
   successProbability: number;
-  /** True when the pots above are after UK/US tax. */
-  afterTax: boolean;
   /** First survivor year, reporting currency, today's money. Null when there are no survivor years. */
   firstSurvivorYear: {
     spending: number;
@@ -98,8 +95,9 @@ export function normaliseSurvivorInput(
   input: SurvivorInput,
 ): Required<SurvivorInput> | null {
   const { household, profile } = plan;
-  if (!household || !isValidHousehold(plan)) return null;
-  const person = input.deceased === "primary" ? profile : household.partner;
+  const { partner } = household;
+  if (!partner || !isValidHousehold(plan)) return null;
+  const person = input.deceased === "primary" ? profile : partner;
   const finite = Number.isFinite(input.deathAge) ? input.deathAge : 0;
   const deathAge = Math.min(
     Math.max(Math.round(finite), person.currentAge + 1),
@@ -119,40 +117,34 @@ export function applySurvivorScenario(
   input: Required<SurvivorInput>,
 ): Plan {
   const next = structuredClone(plan);
-  const household = next.household!;
+  const { household } = next;
   household.survivorSpendingRatio = input.spendingRatio;
   const person =
-    input.deceased === "primary" ? next.profile : household.partner;
+    input.deceased === "primary" ? next.profile : household.partner!;
   person.planningAge = input.deathAge;
   person.retirementAge = Math.min(person.retirementAge, input.deathAge);
   return next;
 }
 
 /**
- * Survivor case for a household plan, or null when the plan has no valid household or cannot be
- * solved. `taxAware` solves the pots after UK/US tax (as the tax-aware headline does); the
- * survivor's single-filer tax year is reported either way.
+ * Survivor case for a two-person plan, or null when there is no partner, a profile is invalid or
+ * the plan cannot be solved. The pots are solved after UK/US tax, as the headline is, and the survivor's
+ * single-filer tax year is reported.
  */
 export function computeSurvivorCase(
   plan: Plan,
   rawInput: SurvivorInput,
-  options: { taxAware?: boolean } = {},
 ): SurvivorCaseResult | null {
   const input = normaliseSurvivorInput(plan, rawInput);
   if (!input) return null;
-  const household = plan.household!;
   const scenario = applySurvivorScenario(plan, input);
 
-  const solve = (p: Plan) =>
-    options.taxAware
-      ? solveTaxAwareRequiredPortfolio(p)
-      : solveRequiredPortfolio(p);
-  const baseline = solve(plan);
-  const result = solve(scenario);
+  const baseline = solveTaxAwareRequiredPortfolio(plan);
+  const result = solveTaxAwareRequiredPortfolio(scenario);
   if (!baseline || !result) return null;
 
   const { profile, assumptions } = scenario;
-  const partner = scenario.household!.partner;
+  const partner = scenario.household.partner!;
   const offset = partner.currentAge - profile.currentAge;
   const deceasedIsPrimary = input.deceased === "primary";
   const survivor = deceasedIsPrimary ? partner : profile;
@@ -198,11 +190,11 @@ export function computeSurvivorCase(
       firstPrimaryAge - profile.currentAge,
     );
     const survivorBenefits = deceasedIsPrimary
-      ? household.partner.benefits
+      ? partner.benefits
       : plan.benefits;
     const deceasedBenefits = deceasedIsPrimary
       ? plan.benefits
-      : household.partner.benefits;
+      : partner.benefits;
     const at = (benefits: Benefit[], age: number, kinds?: Benefit["kind"][]) =>
       benefitIncomeAtAge(
         kinds ? benefits.filter((b) => kinds.includes(b.kind)) : benefits,
@@ -231,7 +223,7 @@ export function computeSurvivorCase(
     const benefitsGbp = ownSp + ownSs + ownOther + topUp;
     const stillWorking = point.earnedIncome > 0;
     const usPerson = deceasedIsPrimary
-      ? household.partner.isUsPerson === true
+      ? partner.isUsPerson === true
       : isPrimaryUsPerson(plan);
 
     let tax: SurvivorTaxYear | null = null;
@@ -267,20 +259,13 @@ export function computeSurvivorCase(
     };
   }
 
-  const solverUnverified =
-    options.taxAware && "usesUnverifiedFigures" in result
-      ? result.usesUnverifiedFigures
-      : false;
+  const solverUnverified = result.usesUnverifiedFigures;
   const rank: Record<VerifiedStatus, number> = {
     verified: 0,
     secondary: 1,
     unverified: 2,
   };
-  if (
-    options.taxAware &&
-    "weakestStatus" in result &&
-    rank[result.weakestStatus] > rank[weakest]
-  )
+  if (rank[result.weakestStatus] > rank[weakest])
     weakest = result.weakestStatus;
   usesUnverified = usesUnverified || solverUnverified;
   const usInPlay = hasUsPerson(plan);
@@ -296,7 +281,6 @@ export function computeSurvivorCase(
     projected: figures.projected,
     difference: figures.difference,
     successProbability: result.successProbability,
-    afterTax: options.taxAware === true,
     firstSurvivorYear,
     usesUnverifiedFigures: usesUnverified,
     weakestStatus: weakest,

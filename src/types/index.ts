@@ -108,9 +108,8 @@ export type EmploymentStatus =
   | "not-working";
 
 /**
- * Second person in a two-person household. The plan's top-level
- * `profile`/`accounts`/`benefits` always describe the primary person, so
- * plans without a household behave exactly as before.
+ * Second person in a household. The plan's top-level
+ * `profile`/`accounts`/`benefits` always describe the primary person.
  */
 export type HouseholdMember = {
   name: string;
@@ -144,7 +143,8 @@ export type Household = {
   filingElection?: FilingElection;
   /** Employment of the primary person (the plan's top-level profile). */
   primaryEmployment: EmploymentStatus;
-  partner: HouseholdMember;
+  /** Absent for a household of one. */
+  partner?: HouseholdMember;
   /** Accounts owned jointly; contributions continue while either person works. */
   jointAccounts: Account[];
   /** Fraction of household spending retained after one person dies, e.g. 0.7. */
@@ -158,9 +158,15 @@ export type Plan = {
   goals: Goal[];
   benefits: Benefit[];
   assumptions: Assumptions;
-  /** Optional two-person household (schema v2); absent for single-person plans. */
-  household?: Household;
+  /** Always present: a household of one (no `partner`) or two. */
+  household: Household;
 };
+
+/**
+ * A plan as saved by schema v1/v2, before every plan became a household. Only used to
+ * load saved plans; `normalizePlan` upgrades it to a `Plan`.
+ */
+export type StoredPlan = Omit<Plan, "household"> & { household?: Household };
 
 /** Versioned single-plan `localStorage` envelope (acceptance criterion 21). */
 export type PlanEnvelope = {

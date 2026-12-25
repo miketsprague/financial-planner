@@ -5,12 +5,13 @@ import { PeopleSection } from "./PeopleSection";
 import { getLocaleStrings } from "@/locales";
 import { createExamplePlan } from "@/lib/example-plan";
 import { createDefaultHousehold } from "@/lib/household-edit";
+import { createSoloHousehold } from "@/lib/household";
 import { expectNoStructuralA11yIssues } from "@/test-a11y";
 import type { Plan } from "@/types";
 
 const strings = getLocaleStrings("en-GB");
 
-function setup(plan: Plan, allowPartner = true) {
+function setup(plan: Plan) {
   const handlers = {
     onProfileChange: vi.fn(),
     onEnable: vi.fn(),
@@ -19,12 +20,7 @@ function setup(plan: Plan, allowPartner = true) {
     onPartnerChange: vi.fn(),
   };
   const view = render(
-    <PeopleSection
-      strings={strings}
-      plan={plan}
-      allowPartner={allowPartner}
-      {...handlers}
-    />,
+    <PeopleSection strings={strings} plan={plan} {...handlers} />,
   );
   return { ...handlers, ...view };
 }
@@ -32,6 +28,7 @@ function setup(plan: Plan, allowPartner = true) {
 function couplePlan(): Plan {
   const plan = createExamplePlan();
   plan.profile.isUsPerson = false;
+  plan.household = createSoloHousehold({ isUsPerson: false });
   return { ...plan, household: createDefaultHousehold(plan) };
 }
 
@@ -136,14 +133,6 @@ describe("PeopleSection", () => {
     plan.profile.retirementAge = plan.profile.currentAge - 1;
     setup(plan);
     expect(screen.getByRole("alert")).toBeInTheDocument();
-  });
-
-  it("hides the partner and mode select when partners are not allowed", () => {
-    setup(couplePlan(), false);
-    expect(screen.queryByLabelText(strings.household.modeLabel)).toBeNull();
-    expect(
-      screen.queryByRole("group", { name: strings.household.partner }),
-    ).toBeNull();
   });
 
   it("has no structural a11y issues", () => {

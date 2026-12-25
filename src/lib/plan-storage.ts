@@ -16,16 +16,20 @@ import type {
   Plan,
   PlanEnvelope,
   Profile,
+  StoredPlan,
 } from "@/types";
+import { normalizePlan } from "./household";
 
 /**
  * Current schema version for the versioned single-plan envelope (acceptance criterion 21).
- * v2 adds the optional `plan.household`; v1 envelopes load unchanged.
+ * v2 added the optional `plan.household`; v3 makes it always present (a household of one has no
+ * `partner`). v1 and v2 envelopes are migrated on read: a missing household becomes a household of
+ * one and every other field is kept exactly as saved.
  */
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 /** Schema versions that can be loaded (older ones are migrated on read). */
-const SUPPORTED_SCHEMA_VERSIONS = [1, CURRENT_SCHEMA_VERSION];
+const SUPPORTED_SCHEMA_VERSIONS = [1, 2, CURRENT_SCHEMA_VERSION];
 
 /**
  * New, distinct `localStorage` key for the rebuilt plan model. Legacy
@@ -203,7 +207,7 @@ function isHousehold(value: unknown): value is Household {
     isOptional(value.primaryName, isString) &&
     isOptional(value.primaryIsUsPerson, isBoolean) &&
     isOptional(value.filingElection, isFilingElection) &&
-    isHouseholdMember(value.partner) &&
+    isOptional(value.partner, isHouseholdMember) &&
     Array.isArray(value.jointAccounts) &&
     value.jointAccounts.every(isAccount) &&
     isFiniteNumber(value.survivorSpendingRatio) &&
@@ -227,10 +231,11 @@ function isAssumptions(value: unknown): value is Assumptions {
 }
 
 /**
- * Defensive, fully-structural validation of an unknown value as a `Plan`
- * (acceptance criterion 22). Every field is checked; nothing is assumed.
+ * Defensive, fully-structural validation of an unknown value as a saved plan
+ * (acceptance criterion 22). Every field is checked; nothing is assumed. Plans saved before every
+ * plan was a household have no `household`; `normalizePlan` upgrades them.
  */
-export function isValidPlan(value: unknown): value is Plan {
+export function isValidPlan(value: unknown): value is StoredPlan {
   if (!isRecord(value)) return false;
   if (!isProfile(value.profile)) return false;
   if (!isCashFlow(value.cashFlow)) return false;
@@ -249,7 +254,9 @@ export function isValidPlan(value: unknown): value is Plan {
  * Defensive validation of an unknown value as a full `PlanEnvelope`.
  * Unknown or unsupported schema versions are rejected rather than guessed at.
  */
-export function isValidPlanEnvelope(value: unknown): value is PlanEnvelope {
+export function isValidPlanEnvelope(
+  value: unknown,
+): value is Omit<PlanEnvelope, "plan"> & { plan: StoredPlan } {
   return (
     isRecord(value) &&
     typeof value.schemaVersion === "number" &&
@@ -297,7 +304,7 @@ export function parsePlanEnvelope(raw: string): ParseResult {
     };
   }
 
-  return { ok: true, plan: parsed.plan };
+  return { ok: true, plan: normalizePlan(parsed.plan) };
 }
 
 function hasLocalStorage(): boolean {

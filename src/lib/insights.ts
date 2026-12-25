@@ -1,10 +1,5 @@
 import type { Account, Insight, MonteCarloResult, Plan } from "@/types";
 import {
-  computeAnnualSavings,
-  computeNetWorth,
-  computePlannedContributions,
-} from "./calculations";
-import {
   allAccounts,
   computeHouseholdAnnualSavings,
   computeHouseholdNetWorth,
@@ -64,35 +59,22 @@ export function computeInsights(
 ): Insight[] {
   const insights: Insight[] = [];
   const { household } = plan;
-  // A household plan is always analysed as a household, never as the primary person alone.
-  const netWorth = household
-    ? computeHouseholdNetWorth(plan)
-    : computeNetWorth(plan);
-  const annualSavings = household
-    ? computeHouseholdAnnualSavings(plan)
-    : computeAnnualSavings(plan);
-  const plannedContributions = household
-    ? computeHouseholdPlannedContributions(plan)
-    : computePlannedContributions(plan);
+  const { partner } = household;
+  const netWorth = computeHouseholdNetWorth(plan);
+  const annualSavings = computeHouseholdAnnualSavings(plan);
+  const plannedContributions = computeHouseholdPlannedContributions(plan);
   const everyAccount = allAccounts(plan);
-  const everyBenefit = household
-    ? [...plan.benefits, ...household.partner.benefits]
-    : plan.benefits;
+  const everyBenefit = [...plan.benefits, ...(partner?.benefits ?? [])];
   const people = [
     {
       retirementAge: plan.profile.retirementAge,
-      accounts: household
-        ? [...plan.accounts, ...household.jointAccounts]
-        : plan.accounts,
+      accounts: [...plan.accounts, ...household.jointAccounts],
     },
-    ...(household
+    ...(partner
       ? [
           {
-            retirementAge: household.partner.retirementAge,
-            accounts: [
-              ...household.partner.accounts,
-              ...household.jointAccounts,
-            ],
+            retirementAge: partner.retirementAge,
+            accounts: [...partner.accounts, ...household.jointAccounts],
           },
         ]
       : []),
@@ -213,7 +195,7 @@ export function computeInsights(
     });
   }
 
-  if (household && hasUsPerson(plan)) {
+  if (partner && hasUsPerson(plan)) {
     const election = household.filingElection ?? "auto";
     insights.push({
       id: "household-us-filing",

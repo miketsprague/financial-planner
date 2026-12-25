@@ -22,8 +22,6 @@ import { TextField } from "@/components/ui/TextField";
 type PeopleSectionProps = {
   strings: LocaleStrings;
   plan: Plan;
-  /** Whether a partner can be added and edited (NEXT_PUBLIC_FF_HOUSEHOLD_UI). */
-  allowPartner: boolean;
   onProfileChange: (changes: Partial<Profile>) => void;
   onEnable: () => void;
   onDisable: () => void;
@@ -41,7 +39,7 @@ type AgeChanges = Partial<
 
 type PersonFields = {
   legend: string;
-  /** Undefined hides the field: a single-person plan has nowhere to store it. */
+  /** Undefined hides the field: shown only once there is a partner to tell apart from. */
   name?: { label: string; value: string; onChange: (value: string) => void };
   employment?: {
     value: EmploymentStatus;
@@ -143,7 +141,6 @@ function PersonCard({
 export function PeopleSection({
   strings,
   plan,
-  allowPartner,
   onProfileChange,
   onEnable,
   onDisable,
@@ -154,23 +151,23 @@ export function PeopleSection({
   const { profile, household } = plan;
   const [confirmRemove, setConfirmRemove] = useState(false);
   const isValid = isValidProjectionProfile(profile);
-  const partnerHousehold = allowPartner ? household : undefined;
+  const { partner } = household;
 
   const you: PersonFields = {
     legend: s.you,
-    name: partnerHousehold && {
+    name: partner && {
       label: s.yourName,
-      value: partnerHousehold.primaryName ?? "",
+      value: household.primaryName ?? "",
       onChange: (primaryName) => onHouseholdChange({ primaryName }),
     },
-    employment: partnerHousehold && {
-      value: partnerHousehold.primaryEmployment,
+    employment: partner && {
+      value: household.primaryEmployment,
       onChange: (primaryEmployment) => onHouseholdChange({ primaryEmployment }),
     },
     currentAge: profile.currentAge,
     retirementAge: profile.retirementAge,
     planningAge: profile.planningAge,
-    usPerson: household?.primaryIsUsPerson ?? profile.isUsPerson ?? false,
+    usPerson: household.primaryIsUsPerson ?? profile.isUsPerson ?? false,
     onAges: onProfileChange,
     onUsPerson: (isUsPerson) => onProfileChange({ isUsPerson }),
   };
@@ -178,46 +175,44 @@ export function PeopleSection({
   return (
     <SectionCard id="household" title={s.title}>
       <div className="flex flex-col gap-5">
-        {allowPartner && (
-          <SelectField
-            label={s.modeLabel}
-            value={household ? "couple" : "single"}
-            options={[
-              { value: "single", label: s.justMe },
-              { value: "couple", label: s.meAndPartner },
-            ]}
-            onChange={(mode) => {
-              if (mode === "couple") onEnable();
-              else if (household) setConfirmRemove(true);
-            }}
-          />
-        )}
+        <SelectField
+          label={s.modeLabel}
+          value={partner ? "couple" : "single"}
+          options={[
+            { value: "single", label: s.justMe },
+            { value: "couple", label: s.meAndPartner },
+          ]}
+          onChange={(mode) => {
+            if (mode === "couple") onEnable();
+            else if (partner) setConfirmRemove(true);
+          }}
+        />
 
         <div
           className={[
             "grid grid-cols-1 gap-6",
-            partnerHousehold ? "lg:grid-cols-2" : "",
+            partner ? "lg:grid-cols-2" : "",
           ].join(" ")}
         >
           <PersonCard strings={strings} person={you} />
-          {partnerHousehold && (
+          {partner && (
             <PersonCard
               strings={strings}
               person={{
                 legend: s.partner,
                 name: {
                   label: s.partnerName,
-                  value: partnerHousehold.partner.name,
+                  value: partner.name,
                   onChange: (name) => onPartnerChange({ name }),
                 },
                 employment: {
-                  value: partnerHousehold.partner.employment,
+                  value: partner.employment,
                   onChange: (employment) => onPartnerChange({ employment }),
                 },
-                currentAge: partnerHousehold.partner.currentAge,
-                retirementAge: partnerHousehold.partner.retirementAge,
-                planningAge: partnerHousehold.partner.planningAge,
-                usPerson: partnerHousehold.partner.isUsPerson ?? false,
+                currentAge: partner.currentAge,
+                retirementAge: partner.retirementAge,
+                planningAge: partner.planningAge,
+                usPerson: partner.isUsPerson ?? false,
                 onAges: onPartnerChange,
                 onUsPerson: (isUsPerson) => onPartnerChange({ isUsPerson }),
               }}
@@ -243,12 +238,12 @@ export function PeopleSection({
             max={100}
             onChange={(yearsUKResident) => onProfileChange({ yearsUKResident })}
           />
-          {partnerHousehold && (
+          {partner && (
             <>
               <SelectField
                 label={s.filingElection}
                 hint={s.filingHint}
-                value={partnerHousehold.filingElection ?? "auto"}
+                value={household.filingElection ?? "auto"}
                 options={FILING.map((value) => ({
                   value,
                   label: s.filingOptions[value],
@@ -260,7 +255,7 @@ export function PeopleSection({
               <PercentField
                 label={s.survivorRatio}
                 hint={s.survivorHint}
-                value={partnerHousehold.survivorSpendingRatio}
+                value={household.survivorSpendingRatio}
                 min={0}
                 max={100}
                 decimalPlaces={0}
@@ -280,7 +275,7 @@ export function PeopleSection({
             {strings.profile.errors.order} {strings.profile.errors.span}
           </p>
         )}
-        {partnerHousehold && (
+        {partner && (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             {s.householdNote}
           </p>

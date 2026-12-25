@@ -72,14 +72,15 @@ const enGB = {
     unavailable: "We couldn't calculate a number for this plan.",
   },
 
+  advisor: {
+    title: "Confirm with your advisor",
+    body: "These are first-order estimates from UK and US tax rules as at 2026, not tax or financial advice. Some tax figures are secondary sources and edge cases (such as PFIC and foreign tax credit limits) are not modelled. Confirm the numbers with your tax and financial advisor before acting.",
+  },
+
   headline: {
     title: "Your number",
     requiredPotLabel: "Pot you need at retirement",
     seeCalculation: "How is this calculated?",
-    beforeTaxBadge: "Before tax",
-    taxCaveatTitle: "This number is before tax",
-    taxCaveat:
-      "It does not yet deduct income tax, capital gains tax or pension tax rules, so the pot you actually need is likely to be higher. Retirement spending is treated as the amount you want to spend.",
     basisLabel: "Show figures in",
     basisTodays: "Today's money",
     basisNominal: "Future money (nominal)",
@@ -108,11 +109,6 @@ const enGB = {
     unavailable: "We couldn't calculate a number for this plan.",
     assumptionsSummary: "What this number assumes",
     assumptionsTaxYears: "Tax tables encoded in this app",
-    assumptionsUnverifiedBadge: "Contains unverified figures",
-    assumptionsVerifiedBadge: "Verified figures",
-    assumptionsUnverified:
-      "Some tax figures in this app are secondary or unverified, so treat any tax-related output as indicative. This number does not apply them yet.",
-    assumptionsVerified: "All encoded tax figures are verified.",
     taxAware: {
       afterTaxBadge: "After tax",
       noteTitle: "This number is after tax",
@@ -132,10 +128,6 @@ const enGB = {
       filingCompare: "Residual US tax: jointly {mfj}, separately {mfs}.",
       filingNone:
         'No one in the plan is marked as a US person, so no US tax is applied. If you are a US citizen or US tax resident, tick "US citizen or US tax resident" in "Who is in the plan?" (for each person).',
-      unverifiedTitle: "Some figures behind this are unverified",
-      unverified:
-        "This after-tax number uses tax figures flagged secondary or unverified (for example the US married-filing-separately brackets, the foreign tax credit rules and the UK pension access age). Treat it as indicative and confirm with an adviser.",
-      verified: "Every tax table used for this number is verified.",
     },
     assumptionsPoints: [
       "Returns and volatility come from your Assumptions section and are simulated, not guaranteed.",
@@ -440,7 +432,6 @@ const enGB = {
       "Your assumption, not a live rate. Editing it updates the plan's exchange rate everywhere.",
     rateInvalid:
       "Enter a positive exchange rate to see this number in the other currency.",
-    unverifiedBadge: "Unverified exchange rate",
     disclosureSummary: "About this conversion",
     points: [
       "The exchange rate is whatever you entered (the example plan's value is a placeholder). It is not fetched from a market source and has not been verified.",
@@ -466,7 +457,6 @@ const enGB = {
     ratioHint:
       "Share of household spending that continues, 0–100%. Also edited in the household section; your own assumption.",
     numberLabel: "Pot the survivor path needs at retirement",
-    beforeTaxBadge: "Before tax",
     afterTaxBadge: "After tax",
     bothLive: "If you both reach your planning ages: {amount}",
     verdictShort:
@@ -491,14 +481,8 @@ const enGB = {
       'No survivor is marked as a US person, so no US tax is applied. Tick "US citizen or US tax resident" for each person in "Who is in the plan?".',
     stillWorking:
       "The survivor is still working that year, so tax on their earnings is not estimated.",
-    unverifiedTitle: "Some figures behind this are unverified",
-    unverified:
-      "The survivor tax uses figures flagged secondary or unverified (for example the foreign tax credit rules and the UK pension access age). Treat it as indicative and confirm with an adviser.",
-    verified: "Every tax table used for this case is verified.",
     disclosureSummary: "What this assumes",
     taxYears: "Tax tables used",
-    unverifiedBadge: "Contains unverified figures",
-    verifiedBadge: "Verified figures",
   },
 
   household: {
@@ -541,9 +525,6 @@ const enGB = {
       "Share of household spending that continues for the survivor, 0–100%.",
     householdNote:
       "Household view: balances are pooled, goals are shared and keyed to your age. Household retirement is when both of you are retired, shown in your age.",
-    bannerTitle: "This plan includes a partner",
-    bannerBody:
-      "Figures on this page are for the whole household, but the partner can only be viewed and edited when the household view is enabled (it is on unless NEXT_PUBLIC_FF_HOUSEHOLD_UI=false).",
     invalidTitle: "The partner's ages need attention",
     invalidBody:
       "Household figures are hidden until the partner's current, retirement and planning ages are in order (current ≤ retirement ≤ planning).",
@@ -589,7 +570,6 @@ const enGB = {
     },
     baselineTag: "Current plan",
     afterTaxNote: "Numbers are after tax.",
-    beforeTaxNote: "Numbers are before tax.",
     unavailable: "Not available",
     differentCurrency: "Different currency: not comparable",
     noChange: "No change",

@@ -3,16 +3,22 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { HeadlineCard } from "./HeadlineCard";
 import { getLocaleStrings } from "@/locales";
 import { createExamplePlan } from "@/lib/example-plan";
+import { solveTaxAwareRequiredPortfolio } from "@/lib/tax-aware-solver";
+import type { Plan } from "@/types";
 import { expectNoStructuralA11yIssues } from "@/test-a11y";
 
 const strings = getLocaleStrings("en-GB");
 
-function setup(overrides: Partial<Parameters<typeof HeadlineCard>[0]> = {}) {
+function setup(
+  overrides: Partial<Parameters<typeof HeadlineCard>[0]> & { plan?: Plan } = {},
+) {
   const onBasisChange = vi.fn();
+  const plan = overrides.plan ?? createExamplePlan();
   const utils = render(
     <HeadlineCard
       strings={strings}
-      plan={createExamplePlan()}
+      plan={plan}
+      solved={solveTaxAwareRequiredPortfolio(plan)}
       balanceAtRetirement={1_000_000}
       planSuccessProbability={0.32}
       basis="todays"
@@ -24,11 +30,11 @@ function setup(overrides: Partial<Parameters<typeof HeadlineCard>[0]> = {}) {
 }
 
 describe("HeadlineCard", () => {
-  it("leads with the number and a before-tax badge, and keeps workings out of the answer block", () => {
+  it("leads with the after-tax number and keeps workings out of the answer block", () => {
     setup();
     expect(screen.getByTestId("required-pot")).toBeInTheDocument();
     expect(
-      screen.getByText(strings.headline.beforeTaxBadge),
+      screen.getByText(strings.headline.taxAware.afterTaxBadge),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("tax-caveat")).not.toBeInTheDocument();
     expect(screen.queryByTestId("dual-currency")).not.toBeInTheDocument();
@@ -36,6 +42,15 @@ describe("HeadlineCard", () => {
     expect(
       screen.getByRole("link", { name: strings.headline.seeCalculation }),
     ).toHaveAttribute("href", "#calculation");
+  });
+
+  it("shows a single advisor disclosure and no per-figure unverified badges", () => {
+    setup();
+    expect(screen.getAllByTestId("advisor-disclosure")).toHaveLength(1);
+    expect(screen.getByTestId("advisor-disclosure")).toHaveTextContent(
+      strings.advisor.title,
+    );
+    expect(screen.queryByText(/unverified/i)).not.toBeInTheDocument();
   });
 
   it("explains plan success against the target in plain words", () => {
@@ -84,29 +99,12 @@ describe("HeadlineCard", () => {
   it("shows an unavailable message for an invalid plan", () => {
     const plan = createExamplePlan();
     plan.profile.retirementAge = 10;
-    setup({ plan });
+    setup({ plan, solved: null });
     expect(screen.getByText(strings.headline.unavailable)).toBeInTheDocument();
   });
 
   it("has no structural a11y issues", () => {
     const { container } = setup();
     expectNoStructuralA11yIssues(container);
-  });
-
-  it("labels the number after tax when the tax-aware solver is on", () => {
-    setup({ taxAware: true });
-    expect(
-      screen.getByText(strings.headline.taxAware.afterTaxBadge),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(strings.headline.beforeTaxBadge),
-    ).not.toBeInTheDocument();
-  });
-
-  it("shows the unavailable message when the tax-aware plan cannot be solved", () => {
-    const plan = createExamplePlan();
-    plan.profile.retirementAge = 10;
-    setup({ taxAware: true, plan });
-    expect(screen.getByText(strings.headline.unavailable)).toBeInTheDocument();
   });
 });

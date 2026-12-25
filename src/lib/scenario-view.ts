@@ -3,7 +3,6 @@ import { computeHeadlineFigures } from "./headline";
 import { householdRetirementAge } from "./household";
 import { projectForPlan } from "./plan-engine";
 import { runMonteCarloSimulation } from "./monte-carlo";
-import { solveRequiredPortfolio } from "./required-portfolio";
 import { solveTaxAwareRequiredPortfolio } from "./tax-aware-solver";
 import type { Scenario } from "./scenarios";
 
@@ -22,23 +21,15 @@ export type ScenarioRow = {
   /** projected − requiredPot (negative is a shortfall); null when either is unavailable. */
   gap: number | null;
   retirementAge: number;
-  /** True when the required pot funds spending after tax. */
-  afterTax: boolean;
 };
 
-/**
- * Headline-style figures for one plan, on the same basis as the dashboard hero
- * (today's money; after tax when `taxAware`).
- */
+/** Headline-style figures for one plan, on the same basis as the dashboard hero (today's money, after tax). */
 export function summarisePlan(
   id: string,
   name: string,
   plan: Plan,
-  taxAware = false,
 ): ScenarioRow {
-  const required = taxAware
-    ? solveTaxAwareRequiredPortfolio(plan)
-    : solveRequiredPortfolio(plan);
+  const required = solveTaxAwareRequiredPortfolio(plan);
   const retirementAge = householdRetirementAge(plan);
   const balance =
     projectForPlan(plan).find((p) => p.age === retirementAge)?.closingBalance ??
@@ -58,20 +49,16 @@ export function summarisePlan(
     projected: figures.projected,
     gap: required ? figures.difference : null,
     retirementAge,
-    afterTax: taxAware && required !== null,
   };
 }
 
 export function summariseScenarios(
   baseline: Plan,
   scenarios: Scenario[],
-  taxAware = false,
 ): { baseline: ScenarioRow; scenarios: ScenarioRow[] } {
   return {
-    baseline: summarisePlan("baseline", "Current plan", baseline, taxAware),
-    scenarios: scenarios.map((s) =>
-      summarisePlan(s.id, s.name, s.plan, taxAware),
-    ),
+    baseline: summarisePlan("baseline", "Current plan", baseline),
+    scenarios: scenarios.map((s) => summarisePlan(s.id, s.name, s.plan)),
   };
 }
 

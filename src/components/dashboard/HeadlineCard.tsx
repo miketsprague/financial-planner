@@ -2,7 +2,7 @@ import type { LocaleStrings } from "@/locales/en-GB";
 import type { Plan } from "@/types";
 import { formatCurrencyCompact } from "@/lib/formatting";
 import { computeHeadlineFigures, type HeadlineBasis } from "@/lib/headline";
-import { useHeadlineSolve, type HeadlineSolve } from "@/hooks/useHeadlineSolve";
+import type { TaxAwareResult } from "@/lib/tax-aware-solver";
 import { SectionCard } from "@/components/ui/SectionCard";
 
 type HeadlineCardProps = {
@@ -12,12 +12,10 @@ type HeadlineCardProps = {
   balanceAtRetirement: number | null;
   /** Success probability of the current plan (0–1) from the full Monte Carlo run. */
   planSuccessProbability: number;
-  /** Solve for the pot needed after UK/US tax (NEXT_PUBLIC_FF_TAX_AWARE_SOLVER). Defaults to off. */
-  taxAware?: boolean;
   basis: HeadlineBasis;
   onBasisChange: (basis: HeadlineBasis) => void;
-  /** Pre-solved result shared with `HeadlineDetails`; solved here when omitted. */
-  solved?: HeadlineSolve;
+  /** The after-tax solve shared with `HeadlineDetails`; null when the plan cannot be solved. */
+  solved: TaxAwareResult | null;
 };
 
 export const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -32,15 +30,13 @@ export function HeadlineCard({
   plan,
   balanceAtRetirement,
   planSuccessProbability,
-  taxAware = false,
   basis,
   onBasisChange,
   solved,
 }: HeadlineCardProps) {
   const s = strings.headline;
   const currency = plan.profile.reportingCurrency;
-  const own = useHeadlineSolve(plan, taxAware, !solved);
-  const { tax, result } = solved ?? own;
+  const result = solved;
 
   if (!result) {
     return (
@@ -89,7 +85,7 @@ export function HeadlineCard({
               {money(figures.requiredPot)}
             </p>
             <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-              {tax ? s.taxAware.afterTaxBadge : s.beforeTaxBadge}
+              {s.taxAware.afterTaxBadge}
             </span>
           </div>
           <p
@@ -97,6 +93,14 @@ export function HeadlineCard({
             data-testid="headline-verdict"
           >
             {fill(verdict, verdictValues)}
+          </p>
+          <p
+            role="note"
+            className="mt-2 text-sm text-zinc-700 dark:text-zinc-300"
+            data-testid="advisor-disclosure"
+          >
+            <span className="font-semibold">{strings.advisor.title}.</span>{" "}
+            {strings.advisor.body}
           </p>
           <p className="mt-1 text-sm">
             <a

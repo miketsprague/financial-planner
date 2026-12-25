@@ -8,7 +8,9 @@ describe("useProjection", () => {
   it("returns a deterministic projection matching projectPlan", () => {
     const plan = createExamplePlan();
     const { result } = renderHook(() => useProjection(plan));
-    expect(result.current.projection).toEqual(projectPlan(plan));
+    expect(result.current.projection.map((p) => p.closingBalance)).toEqual(
+      projectPlan(plan).map((p) => p.closingBalance),
+    );
   });
 
   it("returns a Monte Carlo result with a matching run count", () => {

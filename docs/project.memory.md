@@ -74,3 +74,15 @@ inputMode="decimal"` so they can be blank (counted as 0) with no forced leading 
 **Caveat:** `useDeferredValue` cannot interrupt a single long synchronous calculation — any new
 heavy calculation must be chunked or debounced, not just deferred. Account cards keep first-seen
 order (`stable-order.ts`) because `listOwnedAccounts` regroups by owner.
+
+## Core consolidation (issue #138)
+
+**Decision:** Every plan is a household (`Plan.household` required, `partner` optional) and the
+household engine is the only projection/Monte Carlo/solver path; a solo plan uses an internal
+no-income stand-in partner so its numbers equal the old single-person ones. `tax-aware-solver` is
+the only user-facing solver (`required-portfolio` stays as its pre-tax primitive). The six UI flags
+were removed; `feature-flags.ts` keeps only engine flags. Old saves (schema v1/v2 without a
+household) are upgraded by `normalizePlan` on load; the profile US-person flag seeds the household.
+
+**Caveat:** A solo US person is still compared on MFJ vs MFS brackets (`AppliedFilingStatus` has no
+"single"), a pre-existing simplification kept to leave headline numbers unchanged.

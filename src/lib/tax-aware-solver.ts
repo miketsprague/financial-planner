@@ -6,7 +6,6 @@ import { benefitIncomeAtAge, inflationFactor } from "./calculations";
 import { convertToReportingCurrency, normalizeGbpPerUsd } from "./currency";
 import { calculateForeignTaxCredit } from "./foreign-tax-credit";
 import {
-  allAccounts,
   householdRetirementAge,
   householdRetirementInputs,
   isPrimaryUsPerson,
@@ -79,10 +78,10 @@ export const TAX_AWARE_ASSUMPTIONS: readonly string[] = [
   "Spending is what you want to receive after tax. The pot funds withdrawals plus the tax on them.",
   "Tax is computed on a representative first retirement year in today's money using 2026 tables, and the resulting gross-up is applied to every later year (thresholds are assumed to rise with inflation).",
   "Withdrawals are split across accounts in proportion to today's balances; joint accounts are split 50/50. Cash and other accounts are treated as untaxed.",
-  "Without a household, the person is treated as not a US person: mark people as US persons in the household section to include US tax.",
+  "US tax applies only to people marked as US persons in the people section.",
   `Taxable brokerage withdrawals are assumed to be ${DEFAULT_GIA_GAIN_FRACTION * 100}% capital gain (illustrative).`,
   "UK ISA growth is not taxed annually by the US here, and PFIC treatment of UK funds is not modelled.",
-  "Pension tax-free lump sum is 25% of each SIPP withdrawal up to the Lump Sum Allowance; the UK pension access age is unverified.",
+  "Pension tax-free lump sum is 25% of each SIPP withdrawal up to the Lump Sum Allowance; the UK pension access age is assumed to be 57.",
   "State Pension is treated as US-taxable with a UK credit (conservative); Social Security is taxed in the UK only (treaty Art. 17(3)).",
 ];
 
@@ -257,23 +256,17 @@ export function solveTaxAwareRequiredPortfolio(
   const preTax = solveRequiredPortfolio(plan, options);
   if (!preTax) return null;
 
-  const household = plan.household;
+  const { household } = plan;
+  const { partner } = household;
   const startAge = householdRetirementAge(plan);
   const yearsToRet = Math.max(0, startAge - profile.currentAge);
   const deflator = inflationFactor(assumptions.inflationRate, yearsToRet);
 
-  let spendingToday: number;
-  if (household) {
-    const inputs = householdRetirementInputs(plan);
-    if (!inputs) return null;
-    spendingToday = toGbp(inputs.spendingToday, profile.reportingCurrency);
-  } else {
-    spendingToday = toGbp(
-      plan.cashFlow.retirementSpending.amount,
-      plan.cashFlow.retirementSpending.currency,
-    );
-  }
-  spendingToday = nn(spendingToday);
+  const inputs = householdRetirementInputs(plan);
+  if (!inputs) return null;
+  const spendingToday = nn(
+    toGbp(inputs.spendingToday, profile.reportingCurrency),
+  );
 
   const personBenefits = (benefits: Benefit[], age: number) => {
     const at = (kind: Benefit["kind"] | "other") =>
@@ -298,12 +291,12 @@ export function solveTaxAwareRequiredPortfolio(
       ...personBenefits(plan.benefits, startAge),
     },
   ];
-  if (household) {
-    const partnerAge = household.partner.currentAge + yearsToRet;
+  if (partner) {
+    const partnerAge = partner.currentAge + yearsToRet;
     people.push({
-      usPerson: household.partner.isUsPerson === true,
+      usPerson: partner.isUsPerson === true,
       age: partnerAge,
-      ...personBenefits(household.partner.benefits, partnerAge),
+      ...personBenefits(partner.benefits, partnerAge),
     });
   }
 
@@ -313,16 +306,13 @@ export function solveTaxAwareRequiredPortfolio(
     if (weight > 0)
       buckets.push({ person, wrapper: WRAPPER_BY_TYPE[a.type], weight });
   };
-  if (household) {
-    plan.accounts.forEach((a) => addAccount(a, 0, 1));
-    household.partner.accounts.forEach((a) => addAccount(a, 1, 1));
-    household.jointAccounts.forEach((a) => {
-      addAccount(a, 0, 0.5);
-      addAccount(a, 1, 0.5);
-    });
-  } else {
-    allAccounts(plan).forEach((a) => addAccount(a, 0, 1));
-  }
+  plan.accounts.forEach((a) => addAccount(a, 0, 1));
+  partner?.accounts.forEach((a) => addAccount(a, 1, 1));
+  household.jointAccounts.forEach((a) => {
+    // A household of one owns its joint accounts alone.
+    addAccount(a, 0, partner ? 0.5 : 1);
+    if (partner) addAccount(a, 1, 0.5);
+  });
   const totalWeight = buckets.reduce((s, b) => s + b.weight, 0);
 
   const benefitsGross = people.reduce(
@@ -330,11 +320,10 @@ export function solveTaxAwareRequiredPortfolio(
     0,
   );
   const usMembers = people.filter((p) => p.usPerson);
-  const requested = household
-    ? usMembers.length > 0
+  const requested =
+    partner && usMembers.length > 0
       ? (household.filingElection ?? "auto")
-      : "none"
-    : "none";
+      : "none";
 
   type Evaluation = {
     ukTax: number;
