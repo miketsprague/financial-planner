@@ -57,6 +57,9 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
   engines only, off by default behind flags, no UI yet
 - ✅ Earliest-retirement-age table and sensitivity engine (`src/lib/retirement-sensitivity.ts`, flag
   `NEXT_PUBLIC_FF_RETIREMENT_SENSITIVITY`, off by default; UI pending)
+- ✅ Correlated Monte Carlo engine with UK/US CPI, GBP/USD and joint-life longevity
+  (`src/lib/correlated-monte-carlo.ts`, flag `NEXT_PUBLIC_FF_CORRELATED_MONTE_CARLO`, off by
+  default; UI pending; defaults illustrative/unverified)
 
 ## What Is In Progress / Next
 
