@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  isCorrelatedMonteCarloEnabled,
   isHouseholdEnabled,
   isIncomeGrowthEnabled,
   isRetirementSensitivityEnabled,
@@ -64,5 +65,13 @@ describe("isRetirementSensitivityEnabled", () => {
     expect(isRetirementSensitivityEnabled(undefined)).toBe(false);
     expect(isRetirementSensitivityEnabled("1")).toBe(false);
     expect(isRetirementSensitivityEnabled("true")).toBe(true);
+  });
+});
+
+describe("isCorrelatedMonteCarloEnabled", () => {
+  it("is off by default and on only for 'true'", () => {
+    expect(isCorrelatedMonteCarloEnabled(undefined)).toBe(false);
+    expect(isCorrelatedMonteCarloEnabled("1")).toBe(false);
+    expect(isCorrelatedMonteCarloEnabled("true")).toBe(true);
   });
 });

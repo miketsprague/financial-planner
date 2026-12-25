@@ -67,3 +67,10 @@ export function isRetirementSensitivityEnabled(
 ): boolean {
   return value === "true";
 }
+
+/** Correlated Monte Carlo (inflation, FX, longevity) UI is hidden unless NEXT_PUBLIC_FF_CORRELATED_MONTE_CARLO is "true". */
+export function isCorrelatedMonteCarloEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_CORRELATED_MONTE_CARLO,
+): boolean {
+  return value === "true";
+}
