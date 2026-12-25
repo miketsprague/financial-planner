@@ -1,12 +1,13 @@
 "use client";
 
-import { useDeferredValue, useMemo } from "react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useStagedResult } from "@/hooks/useStagedResult";
 import type { LocaleStrings } from "@/locales/en-GB";
 import type { Plan } from "@/types";
 import { formatCurrencyCompact } from "@/lib/formatting";
 import {
-  buildRetirementAgeTable,
-  buildSensitivity,
+  stageRetirementAgeTable,
+  stageSensitivity,
   type SensitivityRow,
 } from "@/lib/retirement-sensitivity";
 import { SectionCard } from "@/components/ui/SectionCard";
@@ -15,6 +16,8 @@ type SensitivitySectionProps = {
   strings: LocaleStrings;
   plan: Plan;
 };
+
+const SENSITIVITY_DEBOUNCE_MS = 700;
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -38,16 +41,25 @@ export function SensitivitySection({ strings, plan }: SensitivitySectionProps) {
   const s = strings.sensitivity;
   const currency = plan.profile.reportingCurrency;
   const money = (value: number) => formatCurrencyCompact(value, currency);
-  const deferredPlan = useDeferredValue(plan);
-  const table = useMemo(
-    () => buildRetirementAgeTable(deferredPlan),
-    [deferredPlan],
-  );
-  const sensitivity = useMemo(
-    () => buildSensitivity(deferredPlan),
-    [deferredPlan],
-  );
-  const stale = deferredPlan !== plan;
+  // The sensitivity grid runs dozens of simulations in one blocking call, so
+  // wait for typing to pause rather than recomputing on every keystroke.
+  const deferredPlan = useDebouncedValue(plan, SENSITIVITY_DEBOUNCE_MS);
+  const tableRun = useStagedResult(deferredPlan, stageRetirementAgeTable);
+  const sensitivityRun = useStagedResult(deferredPlan, stageSensitivity);
+  const table = tableRun.result;
+  const sensitivity = sensitivityRun.result;
+  const stale =
+    tableRun.inputOfResult !== plan || sensitivityRun.inputOfResult !== plan;
+
+  if (!tableRun.ready || !sensitivityRun.ready) {
+    return (
+      <SectionCard id="sensitivity" title={s.title}>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400" role="status">
+          {s.computing}
+        </p>
+      </SectionCard>
+    );
+  }
 
   if (!table || !sensitivity) {
     return (

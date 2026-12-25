@@ -49,8 +49,65 @@ export type SensitivityResult = {
   rows: SensitivityRow[];
 };
 
+/**
+ * A calculation split into small independent jobs so a caller can yield to the
+ * browser between them; `result()` is valid once every job has run.
+ */
+export type Staged<R> = { jobs: (() => void)[]; result: () => R };
+
+/** Run every job of a staged calculation synchronously. */
+export function runStaged<R>(staged: Staged<R>): R {
+  for (const job of staged.jobs) job();
+  return staged.result();
+}
+
 function isValidThreshold(threshold: number): boolean {
   return Number.isFinite(threshold) && threshold > 0 && threshold < 1;
+}
+
+/**
+ * Staged form of {@link buildRetirementAgeTable}: one job per retirement age.
+ * Returns null for invalid plans or thresholds.
+ */
+export function stageRetirementAgeTable(
+  plan: Plan,
+  threshold: number = DEFAULT_SUCCESS_THRESHOLD,
+): Staged<RetirementAgeTable> | null {
+  if (!isValidProjectionProfile(plan.profile) || !isValidThreshold(threshold))
+    return null;
+
+  const planned = plan.profile.retirementAge;
+  const rows: RetirementAgeRow[] = [];
+  const jobs: (() => void)[] = [];
+  for (
+    let age = planned - RETIREMENT_AGE_WINDOW_YEARS;
+    age <= planned + RETIREMENT_AGE_WINDOW_YEARS;
+    age++
+  ) {
+    const variant = structuredClone(plan);
+    variant.profile.retirementAge = age;
+    if (!isValidProjectionProfile(variant.profile)) continue;
+    jobs.push(() => {
+      const successProbability =
+        runMonteCarloSimulation(variant).successProbability;
+      rows.push({
+        age,
+        successProbability,
+        requiredPot:
+          solveRequiredPortfolio(variant, { threshold })?.requiredPot ?? null,
+        meetsThreshold: successProbability >= threshold,
+        isPlanned: age === planned,
+      });
+    });
+  }
+  return {
+    jobs,
+    result: () => ({
+      threshold,
+      rows,
+      earliestAge: rows.find((r) => r.meetsThreshold)?.age ?? null,
+    }),
+  };
 }
 
 /**
@@ -62,35 +119,8 @@ export function buildRetirementAgeTable(
   plan: Plan,
   threshold: number = DEFAULT_SUCCESS_THRESHOLD,
 ): RetirementAgeTable | null {
-  if (!isValidProjectionProfile(plan.profile) || !isValidThreshold(threshold))
-    return null;
-
-  const planned = plan.profile.retirementAge;
-  const rows: RetirementAgeRow[] = [];
-  for (
-    let age = planned - RETIREMENT_AGE_WINDOW_YEARS;
-    age <= planned + RETIREMENT_AGE_WINDOW_YEARS;
-    age++
-  ) {
-    const variant = structuredClone(plan);
-    variant.profile.retirementAge = age;
-    if (!isValidProjectionProfile(variant.profile)) continue;
-    const successProbability =
-      runMonteCarloSimulation(variant).successProbability;
-    rows.push({
-      age,
-      successProbability,
-      requiredPot:
-        solveRequiredPortfolio(variant, { threshold })?.requiredPot ?? null,
-      meetsThreshold: successProbability >= threshold,
-      isPlanned: age === planned,
-    });
-  }
-  return {
-    threshold,
-    rows,
-    earliestAge: rows.find((r) => r.meetsThreshold)?.age ?? null,
-  };
+  const staged = stageRetirementAgeTable(plan, threshold);
+  return staged ? runStaged(staged) : null;
 }
 
 function applyDelta(plan: Plan, kind: SensitivityKind, delta: number): Plan {
@@ -108,6 +138,70 @@ function applyDelta(plan: Plan, kind: SensitivityKind, delta: number): Plan {
 }
 
 /**
+ * Staged form of {@link buildSensitivity}: one job for the base case and one
+ * per stress step. Returns null for invalid plans or thresholds.
+ */
+export function stageSensitivity(
+  plan: Plan,
+  threshold: number = DEFAULT_SUCCESS_THRESHOLD,
+): Staged<SensitivityResult> | null {
+  if (!isValidProjectionProfile(plan.profile) || !isValidThreshold(threshold))
+    return null;
+
+  let baseRequiredPot: number | null = null;
+  let baseSuccessProbability = 0;
+  const steps: [SensitivityKind, readonly number[]][] = [
+    ["spending", SPENDING_STEPS],
+    ["return", RETURN_STEPS],
+    ["fx", FX_STEPS],
+  ];
+  const stepRows = new Map<string, SensitivityRow>();
+  const jobs: (() => void)[] = [
+    () => {
+      baseRequiredPot =
+        solveRequiredPortfolio(plan, { threshold })?.requiredPot ?? null;
+      baseSuccessProbability = runMonteCarloSimulation(plan).successProbability;
+    },
+  ];
+  for (const [kind, deltas] of steps) {
+    for (const delta of deltas) {
+      jobs.push(() => {
+        const variant = applyDelta(plan, kind, delta);
+        const requiredPot =
+          solveRequiredPortfolio(variant, { threshold })?.requiredPot ?? null;
+        stepRows.set(`${kind}:${delta}`, {
+          kind,
+          delta,
+          requiredPot,
+          potChange: null,
+          successProbability:
+            runMonteCarloSimulation(variant).successProbability,
+        });
+      });
+    }
+  }
+  return {
+    jobs,
+    result: () => ({
+      baseRequiredPot,
+      baseSuccessProbability,
+      rows: steps.flatMap(([kind, deltas]) =>
+        deltas.map((delta) => {
+          const row = stepRows.get(`${kind}:${delta}`)!;
+          return {
+            ...row,
+            potChange:
+              row.requiredPot === null || baseRequiredPot === null
+                ? null
+                : row.requiredPot - baseRequiredPot,
+          };
+        }),
+      ),
+    }),
+  };
+}
+
+/**
  * How the required pot and success probability move when retirement spending,
  * expected returns or the GBP/USD rate change. Same seed throughout, so
  * differences come from inputs. Returns null for invalid plans or thresholds.
@@ -116,37 +210,6 @@ export function buildSensitivity(
   plan: Plan,
   threshold: number = DEFAULT_SUCCESS_THRESHOLD,
 ): SensitivityResult | null {
-  if (!isValidProjectionProfile(plan.profile) || !isValidThreshold(threshold))
-    return null;
-
-  const baseRequiredPot =
-    solveRequiredPortfolio(plan, { threshold })?.requiredPot ?? null;
-  const steps: [SensitivityKind, readonly number[]][] = [
-    ["spending", SPENDING_STEPS],
-    ["return", RETURN_STEPS],
-    ["fx", FX_STEPS],
-  ];
-  const rows: SensitivityRow[] = [];
-  for (const [kind, deltas] of steps) {
-    for (const delta of deltas) {
-      const variant = applyDelta(plan, kind, delta);
-      const requiredPot =
-        solveRequiredPortfolio(variant, { threshold })?.requiredPot ?? null;
-      rows.push({
-        kind,
-        delta,
-        requiredPot,
-        potChange:
-          requiredPot === null || baseRequiredPot === null
-            ? null
-            : requiredPot - baseRequiredPot,
-        successProbability: runMonteCarloSimulation(variant).successProbability,
-      });
-    }
-  }
-  return {
-    baseRequiredPot,
-    baseSuccessProbability: runMonteCarloSimulation(plan).successProbability,
-    rows,
-  };
+  const staged = stageSensitivity(plan, threshold);
+  return staged ? runStaged(staged) : null;
 }

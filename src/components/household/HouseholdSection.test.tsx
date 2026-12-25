@@ -80,6 +80,18 @@ describe("HouseholdSection", () => {
     const { container } = setup(couplePlan());
     expectNoStructuralA11yIssues(container);
   });
+
+  it("labels the partner's income currency and lets it be changed", async () => {
+    const user = userEvent.setup();
+    const { onPartnerChange } = setup(couplePlan());
+    const income = screen.getByLabelText(strings.household.partnerIncome);
+    expect(income.closest("div")).toHaveTextContent("GBP");
+    const partner = screen.getAllByLabelText(strings.cashFlow.currency).at(-1)!;
+    await user.selectOptions(partner, "USD");
+    expect(onPartnerChange).toHaveBeenCalledWith({
+      takeHomeIncome: expect.objectContaining({ currency: "USD" }),
+    });
+  });
 });
 
 describe("HouseholdNotice", () => {

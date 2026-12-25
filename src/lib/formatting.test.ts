@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   formatCurrency,
+  currencySymbol,
   formatCurrencyCompact,
   formatDate,
   formatNumber,
@@ -82,5 +83,12 @@ describe("formatDate", () => {
 
   it("returns — for an invalid date string", () => {
     expect(formatDate("not-a-date")).toBe("—");
+  });
+});
+
+describe("currencySymbol", () => {
+  it("returns the narrow symbol for each currency", () => {
+    expect(currencySymbol("GBP")).toBe("£");
+    expect(currencySymbol("USD")).toBe("$");
   });
 });

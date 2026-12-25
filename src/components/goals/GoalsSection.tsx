@@ -74,6 +74,7 @@ export function GoalsSection({
               <NumberField
                 label={s.amount}
                 value={goal.amount}
+                currency={goal.currency}
                 min={0}
                 step={100}
                 onChange={(amount) => onUpdate(goal.id, { amount })}

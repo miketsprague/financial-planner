@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { getLocaleStrings } from "@/locales";
 import { usePlanState } from "@/hooks/usePlanState";
 import { useProjection } from "@/hooks/useProjection";
@@ -83,17 +83,33 @@ export default function Home() {
   };
   const { household } = plan;
   const householdValid = !household || isValidHousehold(plan);
-  const retirementAge = householdRetirementAge(plan);
   const ownedAccounts = household ? listOwnedAccounts(plan) : [];
-  const { projection, monteCarlo } = useProjection(plan);
-  const insights = computeInsights(plan, monteCarlo);
-  const netWorth = netWorthForPlan(plan);
-  const annualSavings = annualSavingsForPlan(plan);
-  const balanceAtRetirement = getBalanceAtRetirement(projection, retirementAge);
+
+  // Inputs edit `plan` and echo instantly; every expensive result (projection,
+  // Monte Carlo, solver, scenarios) is derived from `resultsPlan`, which lags
+  // behind while the user is typing so keystrokes are never blocked.
+  const resultsPlan = useDeferredValue(plan);
+  const calculating = resultsPlan !== plan;
+  const resultsRetirementAge = householdRetirementAge(resultsPlan);
+  const { projection, monteCarlo } = useProjection(resultsPlan);
+  const insights = useMemo(
+    () => computeInsights(resultsPlan, monteCarlo),
+    [resultsPlan, monteCarlo],
+  );
+  const netWorth = useMemo(() => netWorthForPlan(resultsPlan), [resultsPlan]);
+  const annualSavings = useMemo(
+    () => annualSavingsForPlan(resultsPlan),
+    [resultsPlan],
+  );
+  const balanceAtRetirement = getBalanceAtRetirement(
+    projection,
+    resultsRetirementAge,
+  );
 
   const tileBalance =
     headlineV2 && basis === "todays"
-      ? computeHeadlineFigures(plan, 0, balanceAtRetirement, "todays").projected
+      ? computeHeadlineFigures(resultsPlan, 0, balanceAtRetirement, "todays")
+          .projected
       : balanceAtRetirement;
 
   return (
@@ -128,6 +144,7 @@ export default function Home() {
 
       <main
         id="main-content"
+        aria-busy={calculating}
         className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8"
       >
         {household && !householdUi && (
@@ -140,7 +157,7 @@ export default function Home() {
         {headlineV2 && (
           <HeadlineCard
             strings={strings}
-            plan={plan}
+            plan={resultsPlan}
             balanceAtRetirement={balanceAtRetirement}
             planSuccessProbability={monteCarlo.successProbability}
             taxAware={taxAwareSolver}
@@ -161,7 +178,7 @@ export default function Home() {
         {survivorCase && (
           <SurvivorCaseCard
             strings={strings}
-            plan={plan}
+            plan={resultsPlan}
             taxAware={taxAwareSolver}
             onSpendingRatioChange={(survivorSpendingRatio) =>
               householdActions.updateHousehold({ survivorSpendingRatio })
@@ -172,10 +189,10 @@ export default function Home() {
 
         <DashboardMetrics
           strings={strings}
-          currency={plan.profile.reportingCurrency}
+          currency={resultsPlan.profile.reportingCurrency}
           netWorth={netWorth}
           annualSavings={annualSavings}
-          retirementAge={retirementAge}
+          retirementAge={resultsRetirementAge}
           successProbability={monteCarlo.successProbability}
           balanceAtRetirement={tileBalance}
           headlineV2={
@@ -193,21 +210,21 @@ export default function Home() {
         {showYourNumber && !headlineV2 && (
           <YourNumberCard
             strings={strings}
-            plan={plan}
+            plan={resultsPlan}
             balanceAtRetirement={balanceAtRetirement}
           />
         )}
 
         <ProjectionChart
           strings={strings}
-          currency={plan.profile.reportingCurrency}
+          currency={resultsPlan.profile.reportingCurrency}
           projection={projection}
           monteCarlo={monteCarlo}
-          currentAge={plan.profile.currentAge}
-          retirementAge={retirementAge}
+          currentAge={resultsPlan.profile.currentAge}
+          retirementAge={resultsRetirementAge}
           inflationRate={todaysMoneyInflationRate(
-            plan.assumptions,
-            plan.profile.reportingCurrency,
+            resultsPlan.assumptions,
+            resultsPlan.profile.reportingCurrency,
           )}
         />
 
@@ -228,7 +245,7 @@ export default function Home() {
           <>
             <ScenariosSection
               strings={strings}
-              plan={plan}
+              plan={resultsPlan}
               taxAware={headlineV2 && taxAwareSolver}
               scenarios={scenarioState.scenarios}
               canAdd={scenarioState.canAdd}

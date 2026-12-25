@@ -154,4 +154,43 @@ describe("AccountsSection", () => {
     await user.selectOptions(screen.getAllByLabelText("Owner")[0], "Joint");
     expect(onOwnerChange).toHaveBeenCalledWith(plan.accounts[0].id, "joint");
   });
+
+  it("shows each account's currency on its money fields", () => {
+    const accounts = createExamplePlan().accounts.slice(0, 2);
+    accounts[0] = { ...accounts[0], currency: "USD" };
+    accounts[1] = { ...accounts[1], currency: "GBP" };
+    render(
+      <AccountsSection
+        strings={strings}
+        accounts={accounts}
+        onAdd={vi.fn()}
+        onUpdate={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    );
+    const codes = screen
+      .getAllByTestId("currency-code")
+      .map((el) => el.textContent);
+    expect(codes).toEqual(["USD", "USD", "GBP", "GBP"]);
+  });
+
+  it("keeps cards in place when the incoming order changes", () => {
+    const accounts = createExamplePlan().accounts.slice(0, 3);
+    const names = () =>
+      screen
+        .getAllByLabelText(strings.accounts.name)
+        .map((el) => (el as HTMLInputElement).value);
+    const props = {
+      strings,
+      onAdd: vi.fn(),
+      onUpdate: vi.fn(),
+      onRemove: vi.fn(),
+    };
+    const { rerender } = render(
+      <AccountsSection {...props} accounts={accounts} />,
+    );
+    const before = names();
+    rerender(<AccountsSection {...props} accounts={[...accounts].reverse()} />);
+    expect(names()).toEqual(before);
+  });
 });

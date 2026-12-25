@@ -98,6 +98,7 @@ export function BenefitsSection({
               <NumberField
                 label={s.annualAmount}
                 value={benefit.annualAmount}
+                currency={benefit.currency}
                 min={0}
                 step={100}
                 onChange={(annualAmount) =>

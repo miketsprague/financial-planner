@@ -26,7 +26,7 @@ async function editEveryControl(container: HTMLElement): Promise<number> {
       if (next) await user.selectOptions(el, next.value);
     } else if (el.getAttribute("type") === "checkbox") {
       await user.click(el);
-    } else if (el.getAttribute("type") === "number") {
+    } else if (el.getAttribute("inputmode") === "decimal") {
       fireEvent.change(el, { target: { value: "7.5" } });
     } else {
       fireEvent.change(el, { target: { value: "edited" } });

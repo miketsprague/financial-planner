@@ -57,3 +57,20 @@ no account linking.
 
 **Reason:** Privacy-first; all data stays in the browser. Zero hosting cost. Simpler
 security surface.
+
+---
+
+## Keep expensive recomputation off the keystroke path
+
+**Context:** Issue #139 — typing took 2–3 s to show. Profiling the static build showed every
+keystroke triggered projection + Monte Carlo + solver + scenarios + a ~1.5 s sensitivity grid in
+one blocking render.
+
+**Decision:** Inputs echo from local state; results use `useDeferredValue(plan)`; the sensitivity
+grid is debounced (700 ms) and run as staged jobs (`useStagedResult`) so no task exceeds ~80 ms;
+persistence is debounced (300 ms) and flushed on `pagehide`. Number fields are `type="text"
+inputMode="decimal"` so they can be blank (counted as 0) with no forced leading zero.
+
+**Caveat:** `useDeferredValue` cannot interrupt a single long synchronous calculation — any new
+heavy calculation must be chunked or debounced, not just deferred. Account cards keep first-seen
+order (`stable-order.ts`) because `listOwnedAccounts` regroups by owner.

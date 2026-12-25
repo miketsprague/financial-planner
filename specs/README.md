@@ -88,13 +88,14 @@ Add a `**Status:**` line at the top of each spec.
 
 ## Index
 
-| Spec                                                                                             | Status      | Notes                                             |
-| ------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------- |
-| [us-uk-personal-planner.spec.md](./us-uk-personal-planner.spec.md)                               | Implemented | Current planner model (parent of the specs below) |
-| [required-portfolio-solver.spec.md](./required-portfolio-solver.spec.md)                         | Implemented | Issue #75; "Your number" card behind flag         |
-| [two-person-household.spec.md](./two-person-household.spec.md)                                   | Implemented | Issue #72; engine only, UI pending                |
-| [scenario-comparison.spec.md](./scenario-comparison.spec.md)                                     | Implemented | Issue #85; engine only, UI pending                |
-| [withdrawal-order.spec.md](./withdrawal-order.spec.md)                                           | Implemented | Issue #81; engine only, UI pending                |
-| [inflation-adjusted-projections.spec.md](./inflation-adjusted-projections.spec.md)               | Superseded  | Replaced by the planner rebuild                   |
-| [projection-initial-balance.spec.md](./projection-initial-balance.spec.md)                       | Superseded  | Replaced by the planner rebuild                   |
-| [configurable-income-replacement-ratio.spec.md](./configurable-income-replacement-ratio.spec.md) | Superseded  | Replaced by the planner rebuild                   |
+| Spec                                                                                             | Status      | Notes                                                        |
+| ------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
+| [us-uk-personal-planner.spec.md](./us-uk-personal-planner.spec.md)                               | Implemented | Current planner model (parent of the specs below)            |
+| [required-portfolio-solver.spec.md](./required-portfolio-solver.spec.md)                         | Implemented | Issue #75; "Your number" card behind flag                    |
+| [two-person-household.spec.md](./two-person-household.spec.md)                                   | Implemented | Issue #72; engine only, UI pending                           |
+| [scenario-comparison.spec.md](./scenario-comparison.spec.md)                                     | Implemented | Issue #85; engine only, UI pending                           |
+| [withdrawal-order.spec.md](./withdrawal-order.spec.md)                                           | Implemented | Issue #81; engine only, UI pending                           |
+| [input-behaviour.spec.md](./input-behaviour.spec.md)                                             | Implemented | Issue #139; responsive, blank-able, currency-labelled inputs |
+| [inflation-adjusted-projections.spec.md](./inflation-adjusted-projections.spec.md)               | Superseded  | Replaced by the planner rebuild                              |
+| [projection-initial-balance.spec.md](./projection-initial-balance.spec.md)                       | Superseded  | Replaced by the planner rebuild                              |
+| [configurable-income-replacement-ratio.spec.md](./configurable-income-replacement-ratio.spec.md) | Superseded  | Replaced by the planner rebuild                              |
