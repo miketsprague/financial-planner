@@ -82,6 +82,37 @@ describe("applyPreset", () => {
   });
 });
 
+describe("stay-put preset", () => {
+  const moving = () => ({
+    ...base(),
+    lifeEvents: [
+      {
+        id: "sell",
+        kind: "sell-home" as const,
+        name: "Sell",
+        age: 40,
+        sellingCostRate: 0.02,
+      },
+    ],
+  });
+
+  it("drops the home events from a copy and leaves the base plan alone", () => {
+    const plan = moving();
+    expect(applyPreset(plan, { kind: "stay-put" })?.lifeEvents).toEqual([]);
+    expect(plan.lifeEvents).toHaveLength(1);
+  });
+
+  it("does not apply to a plan with no home events", () => {
+    expect(applyPreset(base(), { kind: "stay-put" })).toBeNull();
+  });
+
+  it("round-trips a scenario that includes home events through export and import", () => {
+    const scenarios: Scenario[] = [{ id: "a", name: "Move", plan: moving() }];
+    const parsed = parseScenarios(serializeScenarios(scenarios));
+    expect(parsed.ok && parsed.scenarios[0].plan.lifeEvents).toHaveLength(1);
+  });
+});
+
 describe("scenario list operations", () => {
   const s = (id: string): Scenario => ({ id, name: id, plan: base() });
   it("creates labelled preset scenarios", () => {

@@ -52,6 +52,7 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
   after-tax solver (`tax-aware-solver.ts`) feeds headline, survivor case, scenarios and sensitivity; the six
   UI flags are gone (everything unconditional); one "confirm with your advisor" disclosure replaces per-figure
   unverified badges. Default plan retires at 50; no move-to-US / SS claim-age presets (engines retained)
+- ✅ Home and move (issue #140; spec `specs/home-and-move.spec.md`): optional Home with mortgage, dated sell/buy-home events (age-based), SDLT on GBP purchases, schema v4, "stay put" comparison preset, chart marker. Single home, no wrapper tax on lumps.
 - ✅ Headline hero (`HeadlineCard`, `src/lib/headline.ts`), survivor case (`survivor-case.ts`), dual £/$ headline
   (`dual-currency.ts`); specs `headline-clarity`, `tax-aware-solver`, `survivor-case-dual-currency`
 - ✅ Page layout (issue #139; spec `specs/page-layout.spec.md`): headline answer block first, then inputs (`PeopleSection` with identical You/Partner cards, income and cash flow, accounts, goals, benefits, scenarios, assumptions), then details, then a collapsed "How this is calculated" panel (`HeadlineDetails`: tax, FX, assumptions). Layout only; no engine changes

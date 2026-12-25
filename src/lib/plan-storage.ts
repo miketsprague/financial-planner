@@ -12,7 +12,10 @@ import type {
   GoalKind,
   Household,
   HouseholdMember,
+  Home,
+  LifeEvent,
   MonetaryAmount,
+  Mortgage,
   Plan,
   PlanEnvelope,
   Profile,
@@ -23,13 +26,14 @@ import { normalizePlan } from "./household";
 /**
  * Current schema version for the versioned single-plan envelope (acceptance criterion 21).
  * v2 added the optional `plan.household`; v3 makes it always present (a household of one has no
- * `partner`). v1 and v2 envelopes are migrated on read: a missing household becomes a household of
- * one and every other field is kept exactly as saved.
+ * `partner`). v4 adds the optional `plan.home` and `plan.lifeEvents` (sell/buy events). Older
+ * envelopes are migrated on read: a missing household becomes a household of one, a missing home
+ * and events stay absent, and every other field is kept exactly as saved.
  */
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 /** Schema versions that can be loaded (older ones are migrated on read). */
-const SUPPORTED_SCHEMA_VERSIONS = [1, 2, CURRENT_SCHEMA_VERSION];
+const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, CURRENT_SCHEMA_VERSION];
 
 /**
  * New, distinct `localStorage` key for the rebuilt plan model. Legacy
@@ -216,6 +220,48 @@ function isHousehold(value: unknown): value is Household {
   );
 }
 
+function isMortgage(value: unknown): value is Mortgage {
+  return (
+    isRecord(value) &&
+    isFiniteNumber(value.balance) &&
+    isFiniteNumber(value.annualRate) &&
+    isFiniteNumber(value.termYears) &&
+    (value.repayment === "repayment" || value.repayment === "interest-only")
+  );
+}
+
+function isHome(value: unknown): value is Home {
+  return (
+    isRecord(value) &&
+    isString(value.name) &&
+    isFiniteNumber(value.value) &&
+    isCurrency(value.currency) &&
+    isFiniteNumber(value.growthRate) &&
+    isOptional(value.mortgage, isMortgage) &&
+    isOptional(value.countEquityAtRetirement, isBoolean)
+  );
+}
+
+function isLifeEvent(value: unknown): value is LifeEvent {
+  if (
+    !isRecord(value) ||
+    !isNonEmptyString(value.id) ||
+    !isString(value.name) ||
+    !isFiniteNumber(value.age)
+  )
+    return false;
+  if (value.kind === "sell-home") return isFiniteNumber(value.sellingCostRate);
+  return (
+    value.kind === "buy-home" &&
+    isCurrency(value.currency) &&
+    isFiniteNumber(value.price) &&
+    isFiniteNumber(value.purchaseCosts) &&
+    isFiniteNumber(value.growthRate) &&
+    isFiniteNumber(value.annualRunningCostChange) &&
+    isOptional(value.mortgage, isMortgage)
+  );
+}
+
 function isAssumptions(value: unknown): value is Assumptions {
   return (
     isRecord(value) &&
@@ -246,6 +292,12 @@ export function isValidPlan(value: unknown): value is StoredPlan {
     return false;
   if (!isAssumptions(value.assumptions)) return false;
   if (value.household !== undefined && !isHousehold(value.household))
+    return false;
+  if (!isOptional(value.home, isHome)) return false;
+  if (
+    value.lifeEvents !== undefined &&
+    (!Array.isArray(value.lifeEvents) || !value.lifeEvents.every(isLifeEvent))
+  )
     return false;
   return true;
 }

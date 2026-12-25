@@ -151,6 +151,61 @@ export type Household = {
   survivorSpendingRatio: number;
 };
 
+export type MortgageRepayment = "repayment" | "interest-only";
+
+/**
+ * A mortgage. `balance` is the amount owed now (on a `Home`) or the amount borrowed at purchase
+ * (on a `BuyHomeEvent`, in today's money). The rate is a fixed nominal annual fraction.
+ */
+export type Mortgage = {
+  balance: number;
+  annualRate: number;
+  termYears: number;
+  repayment: MortgageRepayment;
+};
+
+/** The household's home. Its equity is excluded from the investable pot unless counted at retirement. */
+export type Home = {
+  name: string;
+  value: number;
+  currency: Currency;
+  /** Real (above-inflation) annual growth fraction, e.g. 0.01. */
+  growthRate: number;
+  mortgage?: Mortgage;
+  /** Release the equity into the pot at retirement (sell and downsize/rent). Defaults to false. */
+  countEquityAtRetirement?: boolean;
+};
+
+/** Events happen at the start of the year in which the primary person reaches `age`. */
+export type SellHomeEvent = {
+  id: string;
+  kind: "sell-home";
+  name: string;
+  age: number;
+  /** Fraction of the sale price, e.g. 0.02. */
+  sellingCostRate: number;
+};
+
+/** Money amounts are in today's money and are inflated to the event date. */
+export type BuyHomeEvent = {
+  id: string;
+  kind: "buy-home";
+  name: string;
+  age: number;
+  currency: Currency;
+  price: number;
+  /** Legal, survey and moving costs on top of stamp duty. */
+  purchaseCosts: number;
+  /** Real annual growth fraction of the new home. */
+  growthRate: number;
+  /** New mortgage; `balance` is the amount borrowed. */
+  mortgage?: Mortgage;
+  /** Change in yearly running costs from this date, positive = more spending. */
+  annualRunningCostChange: number;
+};
+
+export type LifeEvent = SellHomeEvent | BuyHomeEvent;
+
 export type Plan = {
   profile: Profile;
   cashFlow: CashFlow;
@@ -160,6 +215,10 @@ export type Plan = {
   assumptions: Assumptions;
   /** Always present: a household of one (no `partner`) or two. */
   household: Household;
+  /** The home, if any. Absent in plans saved before schema v4. */
+  home?: Home;
+  /** Dated sell/buy events. Absent in plans saved before schema v4. */
+  lifeEvents?: LifeEvent[];
 };
 
 /**
@@ -185,6 +244,8 @@ export type ProjectionPoint = {
   spending: number;
   benefits: number;
   goals: number;
+  /** Net cash from home sale/purchase events (positive = released into the pot). */
+  homeEvents?: number;
   investmentGrowth: number;
   closingBalance: number;
   /** Amount of a cash-flow deficit that could not be funded by any account balance. */

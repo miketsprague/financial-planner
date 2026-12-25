@@ -76,6 +76,9 @@ export function ScenariosSection({
     { label: s.presets.retireEarlier, preset: { kind: "retire-earlier" } },
     { label: s.presets.retireLater, preset: { kind: "retire-later" } },
     { label: s.presets.gbpWeakens, preset: { kind: "gbp-weakens" } },
+    ...(plan.lifeEvents?.length
+      ? [{ label: s.presets.stayPut, preset: { kind: "stay-put" } as const }]
+      : []),
   ];
 
   const removing = scenarios.find((sc) => sc.id === removingId);

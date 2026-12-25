@@ -76,6 +76,9 @@ export function ProjectionChart({
   }, [projection, monteCarlo, view, currentAge, inflationRate]);
 
   if (projection.length === 0) return null;
+  const homeEventAges = projection
+    .filter((p) => p.homeEvents !== undefined)
+    .map((p) => p.age);
 
   return (
     <SectionCard
@@ -164,6 +167,20 @@ export function ProjectionChart({
               fill: "#ef4444",
             }}
           />
+          {homeEventAges.map((age) => (
+            <ReferenceLine
+              key={`home-${age}`}
+              x={age}
+              stroke="#059669"
+              strokeDasharray="4 3"
+              label={{
+                value: s.homeEventLine,
+                position: "top",
+                fontSize: 11,
+                fill: "#059669",
+              }}
+            />
+          ))}
           <Area
             type="monotone"
             dataKey="p90"

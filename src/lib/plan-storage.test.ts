@@ -142,7 +142,7 @@ describe("parsePlanEnvelope", () => {
   });
 
   it("rejects an envelope with an unsupported schema version", () => {
-    const envelope = { ...createPlanEnvelope(validPlan), schemaVersion: 4 };
+    const envelope = { ...createPlanEnvelope(validPlan), schemaVersion: 5 };
     const result = parsePlanEnvelope(JSON.stringify(envelope));
     expect(result.ok).toBe(false);
   });
@@ -231,8 +231,85 @@ describe("schema migration and household", () => {
     survivorSpendingRatio: 0.7,
   };
 
-  it("stamps schema version 3 on new envelopes", () => {
-    expect(createPlanEnvelope(validPlan).schemaVersion).toBe(3);
+  it("stamps schema version 4 on new envelopes", () => {
+    expect(createPlanEnvelope(validPlan).schemaVersion).toBe(4);
+  });
+
+  it("loads a v3 envelope unchanged, with no home or events added", () => {
+    const saved = {
+      schemaVersion: 3,
+      updatedAt: "2025-01-01T00:00:00.000Z",
+      plan: validPlan,
+    };
+    const result = parsePlanEnvelope(JSON.stringify(saved));
+    expect(result.ok && result.plan).toEqual(validPlan);
+    if (result.ok) {
+      expect(result.plan.home).toBeUndefined();
+      expect(result.plan.lifeEvents).toBeUndefined();
+    }
+  });
+
+  describe("home and events (v4)", () => {
+    const mortgage = {
+      balance: 400_000,
+      annualRate: 0.045,
+      termYears: 25,
+      repayment: "repayment",
+    };
+    const home = {
+      name: "Flat",
+      value: 750_000,
+      currency: "GBP",
+      growthRate: 0.02,
+      mortgage,
+    };
+    const events = [
+      {
+        id: "e1",
+        kind: "sell-home",
+        name: "Sell",
+        age: 45,
+        sellingCostRate: 0.02,
+      },
+      {
+        id: "e2",
+        kind: "buy-home",
+        name: "Buy",
+        age: 45,
+        currency: "GBP",
+        price: 1_000_000,
+        purchaseCosts: 5_000,
+        growthRate: 0.01,
+        annualRunningCostChange: 2_000,
+        mortgage: { ...mortgage, balance: 500_000 },
+      },
+    ];
+
+    it("round-trips a home with a mortgage and sell/buy events", () => {
+      const plan = { ...validPlan, home, lifeEvents: events } as Plan;
+      const result = parsePlanEnvelope(serializePlanEnvelope(plan));
+      expect(result.ok && result.plan.home).toEqual(home);
+      expect(result.ok && result.plan.lifeEvents).toEqual(events);
+    });
+
+    it.each([
+      ["a non-numeric home value", { home: { ...home, value: "x" } }],
+      [
+        "an unknown mortgage repayment type",
+        { home: { ...home, mortgage: { ...mortgage, repayment: "balloon" } } },
+      ],
+      ["events that are not a list", { lifeEvents: "sell" }],
+      [
+        "an unknown event kind",
+        { lifeEvents: [{ ...events[0], kind: "gift" }] },
+      ],
+      [
+        "a buy event missing its price",
+        { lifeEvents: [{ ...events[1], price: undefined }] },
+      ],
+    ])("rejects %s", (_label, extra) => {
+      expect(isValidPlan({ ...validPlan, ...extra })).toBe(false);
+    });
   });
 
   it.each([1, 2])(

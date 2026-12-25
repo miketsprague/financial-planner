@@ -15,6 +15,7 @@ import {
   isValidProjectionProfile,
 } from "./calculations";
 import { convertToReportingCurrency, normalizeRate } from "./currency";
+import { simulateHome } from "./home";
 
 export const DEFAULT_SURVIVOR_SPENDING_RATIO = 0.7;
 
@@ -61,6 +62,10 @@ type HouseholdYearState = {
   benefitIncome: number;
   /** Nominal net goal cash flow (income minus expense). */
   goalNet: number;
+  /** Nominal mortgage payments and home running-cost changes, counted as spending. */
+  homeOutgo: number;
+  /** Nominal net cash from home sales (positive) and purchases (negative). */
+  homeLump: number;
 };
 
 /** A household of one, as every plan saved before households were universal behaves. */
@@ -145,6 +150,13 @@ function createContext(plan: Plan): HouseholdContext | null {
     cashFlow.retirementSpending.currency,
   );
   const goalsByAge = groupGoalsByAge(plan.goals, convert);
+  const lastAge = Math.max(profile.planningAge, partner.planningAge - offset);
+  const homeYears = simulateHome(
+    plan,
+    convert,
+    householdRetirementAge(plan),
+    lastAge,
+  ).years;
 
   const yearState = (age: number): HouseholdYearState => {
     const partnerAge = age + offset;
@@ -208,13 +220,15 @@ function createContext(plan: Plan): HouseholdContext | null {
       spendingToday,
       benefitIncome,
       goalNet: goal.income - goal.expense,
+      homeOutgo: homeYears.get(age)?.outgo ?? 0,
+      homeLump: homeYears.get(age)?.lump ?? 0,
     };
   };
 
   return {
     convert,
     offset,
-    lastAge: Math.max(profile.planningAge, partner.planningAge - offset),
+    lastAge,
     slots,
     primaryIncome,
     partnerIncome,
@@ -297,7 +311,13 @@ export function projectHouseholdWithReturnShock(
     const anyoneAlive = y.primaryAlive || y.partnerAlive;
     const goalNet = anyoneAlive ? y.goalNet : 0;
 
-    const netCashFlow = earnedIncome - y.spending + y.benefitIncome + goalNet;
+    const netCashFlow =
+      earnedIncome -
+      y.spending -
+      y.homeOutgo +
+      y.benefitIncome +
+      goalNet +
+      y.homeLump;
     const contributing = slots.map((s) => {
       const working =
         s.owner === "primary"
@@ -325,9 +345,10 @@ export function projectHouseholdWithReturnShock(
       openingBalance: balances.reduce((a, b) => a + b, 0),
       contribution: contributionApplied,
       earnedIncome,
-      spending: y.spending,
+      spending: y.spending + y.homeOutgo,
       benefits: y.benefitIncome,
       goals: goalNet,
+      ...(y.homeLump !== 0 && { homeEvents: y.homeLump }),
       investmentGrowth: growths.reduce((a, b) => a + b, 0),
       closingBalance: closing.reduce((a, b) => a + b, 0),
       shortfall,
@@ -366,7 +387,9 @@ export function householdRetirementInputs(
   for (let age = startAge; age <= ctx.lastAge; age++) {
     const y = ctx.yearState(age);
     const goalNet = y.primaryAlive || y.partnerAlive ? y.goalNet : 0;
-    netFlows.push(y.benefitIncome + goalNet - y.spending);
+    netFlows.push(
+      y.benefitIncome + goalNet + y.homeLump - y.spending - y.homeOutgo,
+    );
   }
   const first = ctx.yearState(startAge);
 
@@ -388,7 +411,13 @@ export function householdRetirementInputs(
   return {
     startAge,
     netFlows,
-    spendingToday: first.spendingToday,
+    spendingToday:
+      first.spendingToday +
+      first.homeOutgo /
+        inflationFactor(
+          plan.assumptions.inflationRate,
+          startAge - plan.profile.currentAge,
+        ),
     firstYearBenefits: first.benefitIncome,
     expectedReturn,
   };
@@ -452,7 +481,22 @@ export function computeHouseholdAnnualSavings(plan: Plan): number {
     member && !isNotWorking(member.employment)
       ? convert(member.takeHomeIncome)
       : 0;
-  return primary + partner - convert(cashFlow.currentSpending);
+  const mortgagePayments =
+    simulateHome(
+      plan,
+      (amount, currency) =>
+        convertToReportingCurrency(
+          amount,
+          currency,
+          profile.reportingCurrency,
+          assumptions.gbpPerUsd,
+        ),
+      Infinity,
+      profile.currentAge,
+    ).years.get(profile.currentAge)?.outgo ?? 0;
+  return (
+    primary + partner - convert(cashFlow.currentSpending) - mortgagePayments
+  );
 }
 
 /** Whether the primary person is a US person; the household record wins once one exists. */
