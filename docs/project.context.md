@@ -55,6 +55,8 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
   State Pension / Social Security estimators (`state-benefits.ts`), salary growth and employer
   contributions (`income-growth.ts`), withdrawal-order comparison (`withdrawal-order.ts`) — all
   engines only, off by default behind flags, no UI yet
+- ✅ Earliest-retirement-age table and sensitivity engine (`src/lib/retirement-sensitivity.ts`, flag
+  `NEXT_PUBLIC_FF_RETIREMENT_SENSITIVITY`, off by default; UI pending)
 
 ## What Is In Progress / Next
 

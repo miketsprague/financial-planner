@@ -60,3 +60,10 @@ export function isWithdrawalOrderEnabled(
 ): boolean {
   return value === "true";
 }
+
+/** Earliest-retirement-age table and sensitivity panels are hidden unless NEXT_PUBLIC_FF_RETIREMENT_SENSITIVITY is "true". */
+export function isRetirementSensitivityEnabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_RETIREMENT_SENSITIVITY,
+): boolean {
+  return value === "true";
+}
