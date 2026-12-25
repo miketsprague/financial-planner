@@ -94,6 +94,7 @@ Nothing currently blocked.
 | `two-person-household.spec.md`                  | Engine implemented behind flag       |
 | `scenario-comparison.spec.md`                   | Engine implemented behind flag       |
 | `withdrawal-order.spec.md`                      | Engine implemented behind flag       |
+| `input-behaviour.spec.md`                       | Implemented                          |
 | `inflation-adjusted-projections.spec.md`        | Superseded — implementation replaced |
 | `configurable-income-replacement-ratio.spec.md` | Superseded — implementation replaced |
 | `projection-initial-balance.spec.md`            | Superseded — implementation replaced |

@@ -36,6 +36,7 @@ function MonetaryAmountFields({
         label={label}
         hint={hint}
         value={value.amount}
+        currency={value.currency}
         min={0}
         step={100}
         onChange={(amount) => onChange({ ...value, amount })}

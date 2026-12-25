@@ -159,20 +159,39 @@ export function HouseholdSection({
                   options={employmentOptions}
                   onChange={(employment) => onPartnerChange({ employment })}
                 />
-                <NumberField
-                  label={s.partnerIncome}
-                  value={household.partner.takeHomeIncome.amount}
-                  min={0}
-                  step={500}
-                  onChange={(amount) =>
-                    onPartnerChange({
-                      takeHomeIncome: {
-                        ...household.partner.takeHomeIncome,
-                        amount,
-                      },
-                    })
-                  }
-                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr]">
+                  <NumberField
+                    label={s.partnerIncome}
+                    value={household.partner.takeHomeIncome.amount}
+                    currency={household.partner.takeHomeIncome.currency}
+                    min={0}
+                    step={500}
+                    onChange={(amount) =>
+                      onPartnerChange({
+                        takeHomeIncome: {
+                          ...household.partner.takeHomeIncome,
+                          amount,
+                        },
+                      })
+                    }
+                  />
+                  <SelectField
+                    label={strings.cashFlow.currency}
+                    value={household.partner.takeHomeIncome.currency}
+                    options={[
+                      { value: "GBP", label: "GBP (£)" },
+                      { value: "USD", label: "USD ($)" },
+                    ]}
+                    onChange={(currency) =>
+                      onPartnerChange({
+                        takeHomeIncome: {
+                          ...household.partner.takeHomeIncome,
+                          currency,
+                        },
+                      })
+                    }
+                  />
+                </div>
                 <CheckboxField
                   label={s.usPerson}
                   checked={household.partner.isUsPerson ?? false}

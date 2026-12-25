@@ -10,6 +10,7 @@ import { TextField } from "@/components/ui/TextField";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { getAccountConsideration } from "@/lib/insights";
+import { sortByStableOrder, stableOrderIds } from "@/lib/stable-order";
 
 type AccountsSectionProps = {
   strings: LocaleStrings;
@@ -55,6 +56,18 @@ export function AccountsSection({
   const s = strings.accounts;
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
 
+  // Cards keep the order they were first shown in, so reassigning an owner
+  // (which moves the account between plan lists) does not make them jump.
+  const [orderIds, setOrderIds] = useState<string[]>(() =>
+    accounts.map((a) => a.id),
+  );
+  const nextOrderIds = stableOrderIds(
+    orderIds,
+    accounts.map((a) => a.id),
+  );
+  if (nextOrderIds.join("|") !== orderIds.join("|")) setOrderIds(nextOrderIds);
+  const orderedAccounts = sortByStableOrder(accounts, nextOrderIds);
+
   const typeOptions = ACCOUNT_TYPES.map((type) => ({
     value: type,
     label: s.types[type],
@@ -78,7 +91,7 @@ export function AccountsSection({
         <p className="text-sm text-zinc-500 dark:text-zinc-400">{s.empty}</p>
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {accounts.map((account) => {
+          {orderedAccounts.map((account) => {
             const consideration = getAccountConsideration(account);
             return (
               <li
@@ -116,6 +129,7 @@ export function AccountsSection({
                 <NumberField
                   label={s.balance}
                   value={account.balance}
+                  currency={account.currency}
                   min={0}
                   step={100}
                   onChange={(balance) => onUpdate(account.id, { balance })}
@@ -123,6 +137,7 @@ export function AccountsSection({
                 <NumberField
                   label={s.annualContribution}
                   value={account.annualContribution}
+                  currency={account.currency}
                   min={0}
                   step={100}
                   onChange={(annualContribution) =>
@@ -136,14 +151,17 @@ export function AccountsSection({
                     onUpdate(account.id, { expectedReturn })
                   }
                 />
-                {consideration && (
-                  <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
-                    <strong className="font-semibold">
-                      {s.considerationLabel}:{" "}
-                    </strong>
-                    {consideration}
-                  </p>
-                )}
+                {/* Reserved so the card height does not change with the type. */}
+                <div className="min-h-24">
+                  {consideration && (
+                    <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                      <strong className="font-semibold">
+                        {s.considerationLabel}:{" "}
+                      </strong>
+                      {consideration}
+                    </p>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => setPendingRemoveId(account.id)}

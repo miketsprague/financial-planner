@@ -35,8 +35,9 @@ src/
 │   ├── layout/            # Disclaimer footer
 │   └── ui/                # Reusable form fields, SectionCard, ConfirmDialog
 ├── hooks/            # Custom React hooks (use<Name> convention)
-│   ├── usePlanState.ts   # Owns the current Plan; persists on every change
-│   └── useProjection.ts  # Memoised deterministic + Monte Carlo projection
+│   ├── usePlanState.ts   # Owns the current Plan; persists (debounced 300 ms, flushed on pagehide)
+│   ├── useProjection.ts  # Memoised deterministic + Monte Carlo projection
+│   ├── useDebouncedValue.ts / useStagedResult.ts  # Keep slow calculations off the keystroke path
 ├── lib/              # Pure business logic (no React, no DOM)
 │   ├── currency.ts       # Amount/rate normalisation, GBP<->USD conversion
 │   ├── calculations.ts   # Deterministic year-by-year projection engine

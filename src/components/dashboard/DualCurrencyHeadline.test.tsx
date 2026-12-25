@@ -31,9 +31,9 @@ describe("DualCurrencyHeadline", () => {
     expect(screen.getByTestId("dual-approx")).toHaveTextContent(
       "≈ US$1m at 0.79 GBP per USD",
     );
-    expect(screen.getByLabelText(strings.dualCurrency.rateLabel)).toHaveValue(
-      0.79,
-    );
+    expect(
+      screen.getByLabelText(strings.dualCurrency.rateLabel),
+    ).toHaveDisplayValue("0.79");
   });
 
   it("labels the rate unverified and discloses what the conversion assumes", () => {

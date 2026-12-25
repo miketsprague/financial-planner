@@ -130,21 +130,24 @@ describe("ScenariosSection", () => {
 });
 
 describe("SensitivitySection", () => {
-  it("shows the retirement-age table with the planned age marked and the earliest age", () => {
+  it("shows the retirement-age table with the planned age marked and the earliest age", async () => {
     const { container } = render(
       <SensitivitySection strings={strings} plan={plan} />,
     );
-    expect(screen.getAllByTestId("age-row")).toHaveLength(11);
+    expect(screen.getByText(strings.sensitivity.computing)).toBeInTheDocument();
+    expect(
+      await screen.findAllByTestId("age-row", {}, { timeout: 15000 }),
+    ).toHaveLength(11);
     expect(screen.getByText(/\(your plan\)/)).toBeInTheDocument();
     expect(screen.getByTestId("earliest-age")).toHaveTextContent(/90%/);
     expect(screen.getAllByTestId("stress-row")).toHaveLength(12);
     expectNoStructuralA11yIssues(container);
-  });
+  }, 20000);
 
-  it("explains when the plan cannot be analysed", () => {
+  it("explains when the plan cannot be analysed", async () => {
     const bad = createExamplePlan();
     bad.profile.retirementAge = bad.profile.currentAge - 1;
     render(<SensitivitySection strings={strings} plan={bad} />);
-    expect(screen.getByText(/not available/)).toBeInTheDocument();
+    expect(await screen.findByText(/not available/)).toBeInTheDocument();
   });
 });

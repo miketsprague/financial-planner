@@ -1,9 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { createExamplePlan } from "./example-plan";
 import {
   buildRetirementAgeTable,
   buildSensitivity,
 } from "./retirement-sensitivity";
+
+// Each case runs dozens of Monte Carlo simulations; CI runners are slow.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe("buildRetirementAgeTable", () => {
   it("lists ±5 years and flags the planned age", () => {

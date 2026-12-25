@@ -20,6 +20,21 @@ export function formatCurrency(
   }).format(value);
 }
 
+/** The narrow currency symbol for a currency (e.g. GBP -> "£", USD -> "$"). */
+export function currencySymbol(
+  currency: Currency,
+  locale: Locale = "en-GB",
+): string {
+  const part = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+  })
+    .formatToParts(0)
+    .find((p) => p.type === "currency");
+  return part?.value ?? currency;
+}
+
 /** Format a monetary value in compact notation (e.g. £1.2M, $340K). */
 export function formatCurrencyCompact(
   value: number,

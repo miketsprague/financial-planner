@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Account, Benefit, Goal, Plan } from "@/types";
 import { createExamplePlan, generateId } from "@/lib/example-plan";
 import {
@@ -10,6 +10,9 @@ import {
   saveStoredPlan,
   serializePlanEnvelope,
 } from "@/lib/plan-storage";
+
+/** Delay before an edited plan is written to `localStorage`. */
+export const SAVE_DEBOUNCE_MS = 300;
 
 export type UsePlanStateReturn = {
   plan: Plan;
@@ -38,12 +41,43 @@ export function usePlanState(): UsePlanStateReturn {
     () => loadStoredPlan() ?? createExamplePlan(),
   );
 
-  // Persist on every change, including the very first render, so that a
-  // first-time visitor's browser has a saved plan immediately
-  // (acceptance criterion 21).
+  const latestPlan = useRef(plan);
+  const savedPlan = useRef<Plan | null>(null);
   useEffect(() => {
-    saveStoredPlan(plan);
+    latestPlan.current = plan;
   }, [plan]);
+
+  const flush = useCallback(() => {
+    if (savedPlan.current === latestPlan.current) return;
+    savedPlan.current = latestPlan.current;
+    saveStoredPlan(latestPlan.current);
+  }, []);
+
+  // Persist the very first render immediately so a first-time visitor's
+  // browser has a saved plan (acceptance criterion 21); later edits are
+  // debounced so serialising on every keystroke stays off the typing path.
+  useEffect(() => {
+    if (savedPlan.current === null) {
+      flush();
+      return;
+    }
+    const timer = setTimeout(flush, SAVE_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [plan, flush]);
+
+  // Never lose a pending edit when the tab is hidden, closed or unmounted.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState !== "visible") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+      flush();
+    };
+  }, [flush]);
 
   const updatePlan = useCallback((updater: (prev: Plan) => Plan) => {
     setPlan((prev) => updater(prev));

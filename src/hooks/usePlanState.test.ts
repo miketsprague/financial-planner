@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { usePlanState } from "./usePlanState";
+import { SAVE_DEBOUNCE_MS, usePlanState } from "./usePlanState";
 import { PLAN_STORAGE_KEY } from "@/lib/plan-storage";
 import { serializePlanEnvelope } from "@/lib/plan-storage";
 import { createExamplePlan } from "@/lib/example-plan";
@@ -40,16 +40,74 @@ describe("usePlanState", () => {
     expect(result.current.plan.profile.currentAge).toBe(50);
   });
 
-  it("persists changes to localStorage", () => {
-    const { result } = renderHook(() => usePlanState());
-    act(() => {
-      result.current.updatePlan((prev) => ({
-        ...prev,
-        profile: { ...prev.profile, currentAge: 40 },
-      }));
-    });
-    const stored = window.localStorage.getItem(PLAN_STORAGE_KEY);
-    expect(stored).toContain('"currentAge": 40');
+  it("persists changes to localStorage after the debounce", () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => usePlanState());
+      act(() => {
+        result.current.updatePlan((prev) => ({
+          ...prev,
+          profile: { ...prev.profile, currentAge: 40 },
+        }));
+      });
+      expect(window.localStorage.getItem(PLAN_STORAGE_KEY)).not.toContain(
+        '"currentAge": 40',
+      );
+      act(() => {
+        vi.advanceTimersByTime(SAVE_DEBOUNCE_MS);
+      });
+      expect(window.localStorage.getItem(PLAN_STORAGE_KEY)).toContain(
+        '"currentAge": 40',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("writes only once for a burst of edits", () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => usePlanState());
+      const setItem = vi.mocked(window.localStorage.setItem);
+      setItem.mockClear();
+      for (const age of [41, 42, 43]) {
+        act(() => {
+          result.current.updatePlan((prev) => ({
+            ...prev,
+            profile: { ...prev.profile, currentAge: age },
+          }));
+          vi.advanceTimersByTime(SAVE_DEBOUNCE_MS / 3);
+        });
+      }
+      expect(setItem).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(SAVE_DEBOUNCE_MS);
+      });
+      expect(setItem).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("flushes a pending edit when the page is hidden", () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => usePlanState());
+      act(() => {
+        result.current.updatePlan((prev) => ({
+          ...prev,
+          profile: { ...prev.profile, currentAge: 44 },
+        }));
+      });
+      act(() => {
+        window.dispatchEvent(new Event("pagehide"));
+      });
+      expect(window.localStorage.getItem(PLAN_STORAGE_KEY)).toContain(
+        '"currentAge": 44',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("adds, updates, and removes an account", () => {
