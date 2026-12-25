@@ -533,6 +533,103 @@ const enGB = {
     partnerBenefits: "Partner's retirement benefits",
     ownedBy: "Owned by",
   },
+  scenarios: {
+    title: "Compare scenarios",
+    intro:
+      "Save what-if versions of your plan and compare them side by side. Scenarios are snapshots taken when you create them: later edits to your plan do not change them. Saved only in this browser.",
+    baselineName: "Current plan",
+    presetsHeading: "Add a what-if",
+    presets: {
+      retireEarlier: "Retire 2 years earlier",
+      retireLater: "Retire 2 years later",
+      gbpWeakens: "£ falls 15% vs $",
+      moveToUs: "Move to the US (reporting in $)",
+    },
+    snapshotLabel: "Save the current plan as…",
+    snapshotPlaceholder: "Scenario name",
+    snapshotAdd: "Save snapshot",
+    ssHeading: "Claim Social Security at a different age",
+    ssClaimAge: "Claim age",
+    ssMonthly: "Monthly benefit at that age (from your SSA statement)",
+    ssAdd: "Add Social Security scenario",
+    ssHint:
+      "Claiming adjustments are not modelled: enter the monthly figure your SSA statement shows for that age.",
+    presetNotApplicable:
+      "That what-if does not apply to your plan (check your ages, or that an enabled US Social Security benefit exists).",
+    limitReached:
+      "You can keep up to {max} scenarios. Remove one to add another.",
+    moveToUsNote:
+      "Move to the US only changes the reporting currency to USD. It does not model US residency tax, healthcare or relocation costs.",
+    empty:
+      "No scenarios yet. Add a what-if above to see how it changes your number.",
+    comparisonCaption: "Scenario comparison against your current plan",
+    columns: {
+      scenario: "Scenario",
+      requiredPot: "Your number (today's money)",
+      successChance: "Chance plan succeeds",
+      projected: "Projected pot at retirement",
+      gap: "Ahead / short by",
+      vsBaseline: "Number vs current plan",
+      retirementAge: "Retires at",
+      actions: "Actions",
+    },
+    baselineTag: "Current plan",
+    afterTaxNote: "Numbers are after tax.",
+    beforeTaxNote: "Numbers are before tax.",
+    unavailable: "Not available",
+    differentCurrency: "Different currency: not comparable",
+    noChange: "No change",
+    moreThan: "{amount} more",
+    lessThan: "{amount} less",
+    pointsUp: "{points} points higher",
+    pointsDown: "{points} points lower",
+    ahead: "{amount} ahead",
+    short: "{amount} short",
+    rename: "Rename",
+    renameLabel: "Name for {name}",
+    save: "Save",
+    cancel: "Cancel",
+    clone: "Clone",
+    remove: "Remove",
+    removeTitle: "Remove this scenario?",
+    removeBody: "This scenario will be deleted from this browser.",
+    removeConfirm: "Remove scenario",
+  },
+
+  sensitivity: {
+    title: "When could you retire, and what would change it?",
+    intro:
+      "Illustrative stress tests on your current plan, before tax. They are not forecasts.",
+    computing: "Calculating…",
+    unavailable:
+      "Sensitivity is not available until your ages and retirement spending are valid.",
+    ageHeading: "Retirement age",
+    ageCaption: "Success chance and required pot by retirement age",
+    earliest: "Earliest age reaching {target} success: {age}.",
+    earliestNone: "No age in this range reaches {target} success.",
+    columns: {
+      age: "Retire at",
+      successChance: "Chance plan succeeds",
+      requiredPot: "Your number (today's money, before tax)",
+      meets: "Meets target",
+    },
+    planned: "your plan",
+    yes: "Yes",
+    no: "No",
+    stressHeading: "What if…",
+    stressCaption: "How the required pot and success chance move under stress",
+    stressColumns: {
+      change: "Change",
+      requiredPot: "Your number",
+      potChange: "Difference",
+      successChance: "Chance plan succeeds",
+    },
+    kinds: {
+      spending: "Retirement spending {delta}",
+      return: "Investment returns {delta} a year",
+      fx: "£ per $ rate {delta}",
+    },
+  },
 } as const;
 
 export default enGB;

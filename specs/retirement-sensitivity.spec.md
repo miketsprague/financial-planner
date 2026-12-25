@@ -15,3 +15,7 @@ Steps are illustrative stresses, not forecasts; no new tax or rate figures are e
 ## Feature flag
 
 `NEXT_PUBLIC_FF_RETIREMENT_SENSITIVITY=true` enables any future UI via `isRetirementSensitivityEnabled()`; off by default.
+
+## UI
+
+The age table and stress rows are rendered by `SensitivitySection` behind `NEXT_PUBLIC_FF_SCENARIOS_UI` (see `scenario-comparison.spec.md`). Always before tax.
