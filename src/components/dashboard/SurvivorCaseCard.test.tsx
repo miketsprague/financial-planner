@@ -13,8 +13,8 @@ function householdPlan(): Plan {
   const plan = createExamplePlan();
   const household = createDefaultHousehold(plan);
   household.primaryIsUsPerson = true;
-  household.partner.isUsPerson = true;
-  household.partner.name = "Sam";
+  household.partner!.isUsPerson = true;
+  household.partner!.name = "Sam";
   return {
     ...plan,
     assumptions: { ...plan.assumptions, simulationRuns: 500 },
@@ -22,13 +22,13 @@ function householdPlan(): Plan {
   };
 }
 
-function setup(plan: Plan, taxAware = false) {
+function setup(plan: Plan) {
   const onSpendingRatioChange = vi.fn();
   const utils = render(
     <SurvivorCaseCard
       strings={strings}
       plan={plan}
-      taxAware={taxAware}
+      onAddPartner={vi.fn()}
       onSpendingRatioChange={onSpendingRatioChange}
     />,
   );
@@ -36,7 +36,7 @@ function setup(plan: Plan, taxAware = false) {
 }
 
 describe("SurvivorCaseCard", () => {
-  it("asks for a partner when the plan has no household", () => {
+  it("asks for a partner when the household is just one person", () => {
     setup(createExamplePlan());
     expect(screen.getByText(strings.survivor.noHousehold)).toBeInTheDocument();
     expect(screen.queryByTestId("survivor-result")).not.toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("SurvivorCaseCard", () => {
 
   it("hides the case when the household ages are invalid", () => {
     const plan = householdPlan();
-    plan.household!.partner.retirementAge = plan.household!.partner.currentAge;
+    plan.household.partner!.retirementAge = plan.household.partner!.currentAge;
     setup(plan);
     expect(
       screen.getByText(strings.survivor.invalidHousehold),
@@ -74,20 +74,15 @@ describe("SurvivorCaseCard", () => {
     expect(screen.getByTestId("survivor-verdict")).toHaveTextContent(
       /dies at 80/,
     );
-    expect(screen.getByText(strings.survivor.beforeTaxBadge)).toBeVisible();
-  });
-
-  it("labels the number after tax when tax-aware", () => {
-    setup(householdPlan(), true);
     expect(screen.getByText(strings.survivor.afterTaxBadge)).toBeVisible();
   });
 
-  it("taxes the survivor as a single filer and flags unverified figures", () => {
+  it("taxes the survivor as a single filer without per-figure unverified badges", () => {
     setup(householdPlan());
     expect(screen.getByTestId("survivor-filing")).toHaveTextContent(/single/);
-    expect(screen.getByTestId("survivor-unverified")).toBeInTheDocument();
-    expect(screen.getByTestId("survivor-disclosure")).toHaveTextContent(
-      strings.survivor.unverifiedBadge,
+    expect(screen.queryByTestId("survivor-unverified")).not.toBeInTheDocument();
+    expect(screen.getByTestId("survivor-disclosure")).not.toHaveTextContent(
+      /unverified/i,
     );
   });
 
@@ -116,7 +111,7 @@ describe("SurvivorCaseCard", () => {
 
   it("explains when there are no years left for the survivor", () => {
     const plan = householdPlan();
-    const { partner } = plan.household!;
+    const partner = plan.household.partner!;
     plan.profile.planningAge =
       partner.planningAge - (partner.currentAge - plan.profile.currentAge);
     setup(plan);

@@ -21,8 +21,6 @@ import { TextField } from "@/components/ui/TextField";
 type ScenariosSectionProps = {
   strings: LocaleStrings;
   plan: Plan;
-  /** Solve the number after UK/US tax, matching the headline (NEXT_PUBLIC_FF_TAX_AWARE_SOLVER). */
-  taxAware?: boolean;
   scenarios: Scenario[];
   canAdd: boolean;
   onAddPreset: (preset: ScenarioPreset) => boolean;
@@ -46,7 +44,6 @@ const money = (row: ScenarioRow, value: number) =>
 export function ScenariosSection({
   strings,
   plan,
-  taxAware = false,
   scenarios,
   canAdd,
   onAddPreset,
@@ -63,13 +60,12 @@ export function ScenariosSection({
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   const baseline = useMemo(
-    () => summarisePlan("baseline", s.baselineName, plan, taxAware),
-    [plan, taxAware, s.baselineName],
+    () => summarisePlan("baseline", s.baselineName, plan),
+    [plan, s.baselineName],
   );
   const rows = useMemo(
-    () =>
-      scenarios.map((sc) => summarisePlan(sc.id, sc.name, sc.plan, taxAware)),
-    [scenarios, taxAware],
+    () => scenarios.map((sc) => summarisePlan(sc.id, sc.name, sc.plan)),
+    [scenarios],
   );
 
   const add = (preset: ScenarioPreset) => {
@@ -311,7 +307,7 @@ export function ScenariosSection({
           </table>
         </div>
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          {baseline.afterTax ? s.afterTaxNote : s.beforeTaxNote}
+          {s.afterTaxNote}
         </p>
       </div>
 

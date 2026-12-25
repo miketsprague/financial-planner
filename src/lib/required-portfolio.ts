@@ -1,11 +1,5 @@
 import type { Plan } from "@/types";
-import {
-  benefitIncomeAtAge,
-  groupGoalsByAge,
-  inflationFactor,
-  isValidProjectionProfile,
-} from "./calculations";
-import { convertToReportingCurrency, normalizeRate } from "./currency";
+import { inflationFactor, isValidProjectionProfile } from "./calculations";
 import { householdRetirementInputs } from "./household";
 import {
   DEFAULT_MONTE_CARLO_SEED,
@@ -45,8 +39,10 @@ export type SolveOptions = {
 
 /**
  * Solve for the retirement pot (today's money) that reaches the success
- * threshold under seeded Monte Carlo. Tax is not modelled unless `withdrawalGrossUp` is given. Returns null for
- * invalid plans/thresholds or when the threshold cannot be reached.
+ * threshold under seeded Monte Carlo. This is the pre-tax primitive that
+ * `solveTaxAwareRequiredPortfolio` (the solver every UI figure uses) builds on: tax enters only
+ * through `withdrawalGrossUp`. Returns null for invalid plans/thresholds or when the threshold
+ * cannot be reached.
  */
 export function solveRequiredPortfolio(
   plan: Plan,
@@ -54,66 +50,20 @@ export function solveRequiredPortfolio(
 ): RequiredPortfolioResult | null {
   const threshold = options.threshold ?? DEFAULT_SUCCESS_THRESHOLD;
   const seed = options.seed ?? DEFAULT_MONTE_CARLO_SEED;
-  const { profile, cashFlow, accounts, goals, benefits, assumptions } = plan;
+  const { profile, assumptions } = plan;
   if (!isValidProjectionProfile(profile)) return null;
   if (!Number.isFinite(threshold) || threshold <= 0 || threshold >= 1)
     return null;
 
-  const currency = profile.reportingCurrency;
-  const convert = (
-    amount: number,
-    from: Plan["accounts"][number]["currency"],
-  ) =>
-    convertToReportingCurrency(amount, from, currency, assumptions.gbpPerUsd);
-
-  const household = plan.household ? householdRetirementInputs(plan) : null;
-  if (plan.household && !household) return null;
-
-  let expectedReturn: number;
-  let spendingBase: number;
-  let firstYearBenefits: number;
-  let retirementAge: number;
-  let netFlows: number[];
-
-  if (household) {
-    ({ expectedReturn, netFlows } = household);
-    spendingBase = household.spendingToday;
-    firstYearBenefits = household.firstYearBenefits;
-    retirementAge = household.startAge;
-  } else {
-    const balances = accounts.map((a) => convert(a.balance, a.currency));
-    const totalBalance = balances.reduce((s, b) => s + b, 0);
-    const returns = accounts.map((a) => normalizeRate(a.expectedReturn, -1, 1));
-    expectedReturn = 0;
-    if (accounts.length > 0) {
-      expectedReturn =
-        totalBalance > 0
-          ? returns.reduce((s, r, i) => s + r * balances[i], 0) / totalBalance
-          : returns.reduce((s, r) => s + r, 0) / returns.length;
-    }
-    retirementAge = profile.retirementAge;
-    spendingBase = convert(
-      cashFlow.retirementSpending.amount,
-      cashFlow.retirementSpending.currency,
-    );
-    firstYearBenefits = benefitIncomeAtAge(benefits, retirementAge, convert);
-    const goalsByAge = groupGoalsByAge(goals, convert);
-    const yearsToRet = retirementAge - profile.currentAge;
-    netFlows = [];
-    for (let i = 0; i < profile.planningAge - retirementAge + 1; i++) {
-      const age = retirementAge + i;
-      const spending =
-        spendingBase *
-        inflationFactor(assumptions.inflationRate, yearsToRet + i);
-      const goal = goalsByAge.get(age) ?? { income: 0, expense: 0 };
-      netFlows.push(
-        benefitIncomeAtAge(benefits, age, convert) +
-          goal.income -
-          goal.expense -
-          spending,
-      );
-    }
-  }
+  const inputs = householdRetirementInputs(plan);
+  if (!inputs) return null;
+  const {
+    expectedReturn,
+    startAge: retirementAge,
+    spendingToday: spendingBase,
+    firstYearBenefits,
+  } = inputs;
+  let { netFlows } = inputs;
 
   const grossUp =
     Number.isFinite(options.withdrawalGrossUp) &&

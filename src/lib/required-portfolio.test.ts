@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { solveRequiredPortfolio } from "./required-portfolio";
 import { createExamplePlan } from "./example-plan";
-import { resolveFlag } from "./feature-flags";
 import type { Plan } from "@/types";
 
 function plan(overrides: Partial<Plan["assumptions"]> = {}): Plan {
@@ -111,14 +110,5 @@ describe("solveRequiredPortfolio withdrawalGrossUp", () => {
         base,
       );
     }
-  });
-});
-
-describe("resolveFlag", () => {
-  it("is off by default and on only for exact 'true'", () => {
-    expect(resolveFlag(undefined, null)).toBe(false);
-    expect(resolveFlag("1", "yes")).toBe(false);
-    expect(resolveFlag("true", null)).toBe(true);
-    expect(resolveFlag(undefined, "true")).toBe(true);
   });
 });

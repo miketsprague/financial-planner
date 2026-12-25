@@ -1,4 +1,5 @@
 import type { Plan } from "@/types";
+import { createSoloHousehold } from "./household";
 
 /**
  * Generate a short, stable-enough id for a new account/goal/benefit row.
@@ -121,5 +122,6 @@ export function createExamplePlan(): Plan {
       gbpPerUsd: 0.79,
       simulationRuns: 1000,
     },
+    household: createSoloHousehold({ isUsPerson: true }),
   };
 }

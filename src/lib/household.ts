@@ -2,8 +2,10 @@ import type {
   Account,
   Benefit,
   Household,
+  HouseholdMember,
   Plan,
   ProjectionPoint,
+  StoredPlan,
 } from "@/types";
 import {
   allocateCashFlow,
@@ -61,13 +63,50 @@ type HouseholdYearState = {
   goalNet: number;
 };
 
+/** A household of one, as every plan saved before households were universal behaves. */
+export function createSoloHousehold(
+  profile: Pick<Plan["profile"], "isUsPerson">,
+): Household {
+  return {
+    filingElection: "auto",
+    primaryIsUsPerson: profile.isUsPerson ?? false,
+    primaryEmployment: "employed",
+    jointAccounts: [],
+    survivorSpendingRatio: DEFAULT_SURVIVOR_SPENDING_RATIO,
+  };
+}
+
+/** Upgrades a plan saved before every plan was a household; plans that already have one are unchanged. */
+export function normalizePlan(plan: StoredPlan): Plan {
+  return plan.household
+    ? (plan as Plan)
+    : { ...plan, household: createSoloHousehold(plan.profile) };
+}
+
+/**
+ * Stand-in for the missing partner of a household of one: same ages as the primary, no income,
+ * accounts or benefits, so the two-person engine yields exactly the single-person numbers.
+ */
+function absentPartner(plan: Plan): HouseholdMember {
+  const { profile, cashFlow } = plan;
+  return {
+    name: "",
+    currentAge: profile.currentAge,
+    retirementAge: profile.retirementAge,
+    planningAge: profile.planningAge,
+    employment: "not-working",
+    takeHomeIncome: { ...cashFlow.takeHomeIncome, amount: 0 },
+    accounts: [],
+    benefits: [],
+  };
+}
+
 const isNotWorking = (status: Household["primaryEmployment"]) =>
   status === "retired" || status === "not-working";
 
 function createContext(plan: Plan): HouseholdContext | null {
   const { household, profile, cashFlow, assumptions } = plan;
-  if (!household) return null;
-  const partner = household.partner;
+  const partner = household.partner ?? absentPartner(plan);
   if (!isValidProjectionProfile(profile) || !isValidProjectionProfile(partner))
     return null;
 
@@ -186,26 +225,24 @@ function createContext(plan: Plan): HouseholdContext | null {
 /**
  * Primary-age at which every person is retired: the later of the two
  * retirement ages, expressed in the primary person's age. Equals the
- * profile's retirement age when there is no household.
+ * profile's retirement age for a household of one.
  */
 export function householdRetirementAge(plan: Plan): number {
   const { household, profile } = plan;
-  if (!household) return profile.retirementAge;
-  const offset = household.partner.currentAge - profile.currentAge;
-  return Math.max(
-    profile.retirementAge,
-    household.partner.retirementAge - offset,
-  );
+  const { partner } = household;
+  if (!partner) return profile.retirementAge;
+  const offset = partner.currentAge - profile.currentAge;
+  return Math.max(profile.retirementAge, partner.retirementAge - offset);
 }
 
-/** Whether the plan's household (if any) has two valid profiles. */
+/** Whether every person in the household has a valid profile. */
 export function isValidHousehold(plan: Plan): boolean {
   return createContext(plan) !== null;
 }
 
 /**
- * Deterministic annual projection for a two-person household. Returns `[]`
- * when the plan has no household or either profile is invalid.
+ * Deterministic annual projection for a household of one or two. Returns `[]`
+ * when any profile is invalid.
  *
  * Rules:
  * - Each person earns take-home income until their own retirement age and has
@@ -357,13 +394,12 @@ export function householdRetirementInputs(
   };
 }
 
-/** Household accounts in primary, partner, joint order (just the primary's without a household). */
+/** Household accounts in primary, partner, joint order. */
 export function allAccounts(plan: Plan): Account[] {
   const { household } = plan;
-  if (!household) return plan.accounts;
   return [
     ...plan.accounts,
-    ...household.partner.accounts,
+    ...(household.partner?.accounts ?? []),
     ...household.jointAccounts,
   ];
 }
@@ -408,23 +444,23 @@ export function computeHouseholdAnnualSavings(plan: Plan): number {
       profile.reportingCurrency,
       assumptions.gbpPerUsd,
     );
-  const primary =
-    household && isNotWorking(household.primaryEmployment)
-      ? 0
-      : convert(cashFlow.takeHomeIncome);
+  const primary = isNotWorking(household.primaryEmployment)
+    ? 0
+    : convert(cashFlow.takeHomeIncome);
+  const { partner: member } = household;
   const partner =
-    household && !isNotWorking(household.partner.employment)
-      ? convert(household.partner.takeHomeIncome)
+    member && !isNotWorking(member.employment)
+      ? convert(member.takeHomeIncome)
       : 0;
   return primary + partner - convert(cashFlow.currentSpending);
 }
 
 /** Whether the primary person is a US person; the household record wins once one exists. */
 export function isPrimaryUsPerson(plan: Plan): boolean {
-  return plan.household?.primaryIsUsPerson ?? plan.profile.isUsPerson ?? false;
+  return plan.household.primaryIsUsPerson ?? plan.profile.isUsPerson ?? false;
 }
 
 /** Whether anyone in the plan is a US person. */
 export function hasUsPerson(plan: Plan): boolean {
-  return isPrimaryUsPerson(plan) || plan.household?.partner.isUsPerson === true;
+  return isPrimaryUsPerson(plan) || plan.household.partner?.isUsPerson === true;
 }

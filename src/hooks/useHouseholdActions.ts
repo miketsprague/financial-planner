@@ -6,9 +6,9 @@ import { generateId } from "@/lib/example-plan";
 import {
   addOwnedAccount,
   addPartnerBenefit,
-  createDefaultHousehold,
+  addPartner,
   moveAccountOwner,
-  removeHousehold,
+  removePartner,
   removeOwnedAccount,
   removePartnerBenefit,
   updateHouseholdFields,
@@ -19,19 +19,11 @@ import {
 
 type Updater = (updater: (prev: Plan) => Plan) => void;
 
-/** Owner-aware editing callbacks for a plan with an optional household. */
+/** Owner-aware editing callbacks for a household of one or two. */
 export function useHouseholdActions(updatePlan: Updater) {
-  const enableHousehold = useCallback(
-    () =>
-      updatePlan((prev) =>
-        prev.household
-          ? prev
-          : { ...prev, household: createDefaultHousehold(prev) },
-      ),
-    [updatePlan],
-  );
-  const disableHousehold = useCallback(
-    () => updatePlan(removeHousehold),
+  const enablePartner = useCallback(() => updatePlan(addPartner), [updatePlan]);
+  const disablePartner = useCallback(
+    () => updatePlan(removePartner),
     [updatePlan],
   );
   const updateHousehold = useCallback(
@@ -82,7 +74,7 @@ export function useHouseholdActions(updatePlan: Updater) {
           kind: "other",
           enabled: true,
           startAge:
-            prev.household?.partner.retirementAge ?? prev.profile.retirementAge,
+            prev.household.partner?.retirementAge ?? prev.profile.retirementAge,
           annualAmount: 0,
           currency: prev.profile.reportingCurrency,
           growthRate: 0.02,
@@ -101,8 +93,8 @@ export function useHouseholdActions(updatePlan: Updater) {
   );
 
   return {
-    enableHousehold,
-    disableHousehold,
+    enablePartner,
+    disablePartner,
     updateHousehold,
     updatePartnerFields,
     addAccount,

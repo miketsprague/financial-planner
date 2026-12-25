@@ -51,7 +51,7 @@ src/
 │   ├── example-plan.ts   # The example plan shown on first use
 │   ├── plan-storage.ts   # Versioned envelope: validate, save/load, import/export
 │   ├── formatting.ts     # Locale-aware Intl.NumberFormat/DateTimeFormat helpers
-│   ├── feature-flags.ts  # NEXT_PUBLIC_FF_* flags (UI flags default on, engine flags off)
+│   ├── feature-flags.ts  # NEXT_PUBLIC_FF_* flags for engines without UI (all off)
 │   ├── tax-config.ts     # Year-keyed, sourced UK/US tax tables (see docs/research/)
 │   ├── income-tax.ts     # UK income tax, savings/dividend tax, employee NI
 │   ├── us-federal-tax.ts # US federal income tax + MFJ/MFS comparison
@@ -70,18 +70,15 @@ src/
 
 ## Engines Without UI
 
-Only the base projection, Monte Carlo, insights, the opt-in "Your number" card
-(`NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`; superseded by the `NEXT_PUBLIC_FF_HEADLINE_V2` hero, which
-shows "Your number" first on a consistent today's-money basis) and the household editor
-(`NEXT_PUBLIC_FF_HOUSEHOLD_UI`; household plans always use household numbers) are wired into the
-dashboard, plus the survivor case (`NEXT_PUBLIC_FF_SURVIVOR_CASE`), dual £/$ headline
-(`NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE`) and the scenario comparison and retirement-age sensitivity
-cards (`NEXT_PUBLIC_FF_SCENARIOS_UI`). All six UI flags (`HEADLINE_V2`, `HOUSEHOLD_UI`, `TAX_AWARE_SOLVER`,
-`SURVIVOR_CASE`, `DUAL_CURRENCY_HEADLINE`, `SCENARIOS_UI`) default **on**; an explicit `false` in the env var
-or in `localStorage` (`fp.flags.*`, which wins) turns one off. The other engines are
-implemented, unit-tested and exported from `src/lib/`, but have no UI; each is gated by an
-off-by-default flag in `src/lib/feature-flags.ts` (`NEXT_PUBLIC_FF_HOUSEHOLD`, `_WRAPPER_TAX`,
-`_FOREIGN_TAX_CREDIT`, `_STATE_BENEFITS`, `_INCOME_GROWTH`, `_SCENARIOS`, `_WITHDRAWAL_ORDER`).
+The planner is always a household of one or two people (`Plan.household` is required; `partner` is
+optional), solved by one after-tax solver (`tax-aware-solver.ts`) that the headline, survivor case,
+scenarios and sensitivity all use. The headline, household editor, survivor case, dual £/$ headline
+and scenario/sensitivity cards are unconditional (see `specs/core-consolidation.spec.md`); the old
+UI flags are gone. The other engines are implemented, unit-tested and exported from `src/lib/`, but
+have no UI; each is gated by an off-by-default flag in `src/lib/feature-flags.ts`
+(`NEXT_PUBLIC_FF_WRAPPER_TAX`, `_FOREIGN_TAX_CREDIT`, `_STATE_BENEFITS`, `_INCOME_GROWTH`,
+`_WITHDRAWAL_ORDER`, `_CORRELATED_MONTE_CARLO`). Tax figures are shown with a single "confirm with
+your advisor" disclosure, not per-figure badges.
 Tax figures come only from `tax-config.ts`, which encodes figures verified in
 `docs/research/us-uk-tax-investing-retirement.md` and omits unverified ones.
 

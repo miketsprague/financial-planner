@@ -3,10 +3,7 @@ import type {
   MonteCarloResult,
   Plan,
 } from "@/types";
-import {
-  isValidProjectionProfile,
-  projectPlanWithReturnShock,
-} from "./calculations";
+import { isValidProjectionProfile } from "./calculations";
 import { isValidHousehold, projectHouseholdWithReturnShock } from "./household";
 
 /** Default deterministic seed used when the caller does not supply one. */
@@ -79,11 +76,7 @@ export function runMonteCarloSimulation(
   };
 
   if (!isValidProjectionProfile(plan.profile)) return emptyResult;
-  // A household plan always simulates the household, never just the primary person.
-  const project = plan.household
-    ? projectHouseholdWithReturnShock
-    : projectPlanWithReturnShock;
-  if (plan.household && !isValidHousehold(plan)) return emptyResult;
+  if (!isValidHousehold(plan)) return emptyResult;
 
   const runs = normalizeSimulationRuns(plan.assumptions.simulationRuns);
   const volatility = Number.isFinite(plan.assumptions.returnVolatility)
@@ -99,7 +92,10 @@ export function runMonteCarloSimulation(
     let allPositive = true;
     // `shockForAge` is invoked exactly once per age by the projection loop, so one
     // gaussian draw per age gives every account the same market shock that year.
-    const points = project(plan, () => nextGaussian(rng) * volatility);
+    const points = projectHouseholdWithReturnShock(
+      plan,
+      () => nextGaussian(rng) * volatility,
+    );
 
     points.forEach((point, index) => {
       if (run === 0) {

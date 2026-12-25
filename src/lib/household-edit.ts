@@ -6,10 +6,7 @@ import type {
   HouseholdMember,
   Plan,
 } from "@/types";
-import {
-  DEFAULT_SURVIVOR_SPENDING_RATIO,
-  isPrimaryUsPerson,
-} from "./household";
+import { createSoloHousehold, isPrimaryUsPerson } from "./household";
 
 export type OwnedAccount = { account: Account; owner: AccountOwner };
 
@@ -28,27 +25,29 @@ export function createDefaultHousehold(plan: Plan): Household {
     benefits: [],
   };
   return {
+    ...createSoloHousehold(profile),
     primaryName: "You",
     primaryIsUsPerson: isPrimaryUsPerson(plan),
-    filingElection: "auto",
-    primaryEmployment: "employed",
     partner,
-    jointAccounts: [],
-    survivorSpendingRatio: DEFAULT_SURVIVOR_SPENDING_RATIO,
   };
+}
+
+/** Turns a household of one into a household of two; no-op when there is already a partner. */
+export function addPartner(plan: Plan): Plan {
+  return plan.household.partner
+    ? plan
+    : { ...plan, household: createDefaultHousehold(plan) };
 }
 
 /** Every account with its owner, in primary, partner, joint order. */
 export function listOwnedAccounts(plan: Plan): OwnedAccount[] {
   const { household } = plan;
-  const owned = plan.accounts.map((account) => ({
-    account,
-    owner: "primary" as const,
-  }));
-  if (!household) return owned;
   return [
-    ...owned,
-    ...household.partner.accounts.map((account) => ({
+    ...plan.accounts.map((account) => ({
+      account,
+      owner: "primary" as const,
+    })),
+    ...(household.partner?.accounts ?? []).map((account) => ({
       account,
       owner: "partner" as const,
     })),
@@ -64,13 +63,12 @@ function withAccountLists(
   map: (accounts: Account[], owner: AccountOwner) => Account[],
 ): Plan {
   const { household } = plan;
-  const next: Plan = { ...plan, accounts: map(plan.accounts, "primary") };
-  if (!household) return next;
   return {
-    ...next,
+    ...plan,
+    accounts: map(plan.accounts, "primary"),
     household: {
       ...household,
-      partner: {
+      partner: household.partner && {
         ...household.partner,
         accounts: map(household.partner.accounts, "partner"),
       },
@@ -116,18 +114,16 @@ export function moveAccountOwner(
   return addOwnedAccount(removeOwnedAccount(plan, id), owner, found.account);
 }
 
-/** Update the partner's household member fields. No-op without a household. */
+/** Update the partner's household member fields. No-op for a household of one. */
 export function updatePartner(
   plan: Plan,
   changes: Partial<Omit<HouseholdMember, "accounts" | "benefits">>,
 ): Plan {
-  if (!plan.household) return plan;
+  const { partner } = plan.household;
+  if (!partner) return plan;
   return {
     ...plan,
-    household: {
-      ...plan.household,
-      partner: { ...plan.household.partner, ...changes },
-    },
+    household: { ...plan.household, partner: { ...partner, ...changes } },
   };
 }
 
@@ -135,7 +131,6 @@ export function updateHouseholdFields(
   plan: Plan,
   changes: Partial<Omit<Household, "partner" | "jointAccounts">>,
 ): Plan {
-  if (!plan.household) return plan;
   const profile =
     changes.primaryIsUsPerson === undefined
       ? plan.profile
@@ -143,24 +138,21 @@ export function updateHouseholdFields(
   return { ...plan, profile, household: { ...plan.household, ...changes } };
 }
 
-/** Sets the primary person's US-person flag, with or without a household. */
+/** Sets the primary person's US-person flag (kept on the profile and the household record). */
 export function setPrimaryUsPerson(plan: Plan, isUsPerson: boolean): Plan {
-  const profile = { ...plan.profile, isUsPerson };
-  return plan.household
-    ? {
-        ...plan,
-        profile,
-        household: { ...plan.household, primaryIsUsPerson: isUsPerson },
-      }
-    : { ...plan, profile };
+  return {
+    ...plan,
+    profile: { ...plan.profile, isUsPerson },
+    household: { ...plan.household, primaryIsUsPerson: isUsPerson },
+  };
 }
 
 function mapPartnerBenefits(
   plan: Plan,
   map: (benefits: Benefit[]) => Benefit[],
 ): Plan {
-  if (!plan.household) return plan;
   const { partner } = plan.household;
+  if (!partner) return plan;
   return {
     ...plan,
     household: {
@@ -186,8 +178,8 @@ export const removePartnerBenefit = (plan: Plan, id: string): Plan =>
   mapPartnerBenefits(plan, (b) => b.filter((x) => x.id !== id));
 
 /** Switch to "just me": drops the partner, their accounts and benefits, and joint accounts. */
-export function removeHousehold(plan: Plan): Plan {
-  const { household: _household, ...rest } = plan;
-  void _household;
-  return rest;
+export function removePartner(plan: Plan): Plan {
+  const { partner: _partner, ...rest } = plan.household;
+  void _partner;
+  return { ...plan, household: { ...rest, jointAccounts: [] } };
 }

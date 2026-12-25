@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createExamplePlan } from "./example-plan";
 import { createDefaultHousehold } from "./household-edit";
 import { applyPreset } from "./scenarios";
+import { solveTaxAwareRequiredPortfolio } from "./tax-aware-solver";
 import {
   deltaVsBaseline,
   summarisePlan,
@@ -15,15 +16,14 @@ describe("summarisePlan", () => {
     expect(row.successProbability).toBeGreaterThanOrEqual(0);
     expect(row.successProbability).toBeLessThanOrEqual(1);
     expect(row.gap).toBeCloseTo(row.projected! - row.requiredPot!, 6);
-    expect(row.afterTax).toBe(false);
   });
 
-  it("flags after-tax figures and a larger pot when tax-aware", () => {
+  it("solves the number after tax, which needs at least the pre-tax pot", () => {
     const plan = createExamplePlan();
-    const pre = summarisePlan("a", "A", plan);
-    const post = summarisePlan("a", "A", plan, true);
-    expect(post.afterTax).toBe(true);
-    expect(post.requiredPot!).toBeGreaterThanOrEqual(pre.requiredPot!);
+    const row = summarisePlan("a", "A", plan);
+    const afterTax = solveTaxAwareRequiredPortfolio(plan)!;
+    expect(row.requiredPot).toBeCloseTo(afterTax.requiredPot, 6);
+    expect(row.requiredPot!).toBeGreaterThanOrEqual(afterTax.preTaxRequiredPot);
   });
 
   it("uses the household's retirement age for a household plan", () => {
@@ -43,7 +43,6 @@ describe("summarisePlan", () => {
     const row = summarisePlan("x", "X", plan);
     expect(row.requiredPot).toBeNull();
     expect(row.gap).toBeNull();
-    expect(row.afterTax).toBe(false);
   });
 });
 

@@ -44,24 +44,16 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
 - ✅ Persistent disclaimer footer
 - ✅ Comprehensive unit tests for every pure function in `src/lib/`, plus hook and page-level
   tests
-- ✅ Scenario comparison engine with preset what-ifs (`src/lib/scenarios.ts`, flag
-  `NEXT_PUBLIC_FF_SCENARIOS`, off by default; compare/sensitivity UI behind
-  `NEXT_PUBLIC_FF_SCENARIOS_UI`)
+- ✅ Scenario comparison engine with preset what-ifs (`src/lib/scenarios.ts`; compare/sensitivity UI is unconditional)
 - ✅ Sourced, year-keyed tax tables (`src/lib/tax-config.ts`) built from `docs/research/`
 - ✅ UK income tax/NI (`income-tax.ts`) and US federal tax (`us-federal-tax.ts`) engines
-- ✅ Two-person household projection (`household.ts`; editor UI and household-aware projection/Monte Carlo/
-  solver/insights behind `NEXT_PUBLIC_FF_HOUSEHOLD_UI`; per-person US-person flag works without a household)
-- ✅ Required-portfolio solver (`required-portfolio.ts`; "Your number" card behind
-  `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`, off by default and unset in all workflows)
-- ✅ Headline V2 hero (`HeadlineCard`, `src/lib/headline.ts`, flag `NEXT_PUBLIC_FF_HEADLINE_V2`, default on; spec `specs/headline-clarity.spec.md`)
-- ✅ Tax-aware "Your number" (`src/lib/tax-aware-solver.ts`, flag `NEXT_PUBLIC_FF_TAX_AWARE_SOLVER`, default on; needs Headline V2; spec `specs/tax-aware-solver.spec.md`)
-- ✅ Survivor case (`src/lib/survivor-case.ts`, `SurvivorCaseCard`, flag `NEXT_PUBLIC_FF_SURVIVOR_CASE`) and
-  dual £/$ headline with editable FX (`src/lib/dual-currency.ts`, `DualCurrencyHeadline`, flag
-  `NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE`, needs Headline V2); both default on, no new data-model
-  fields; spec `specs/survivor-case-dual-currency.spec.md`
-- ✅ UI flags default on (HEADLINE_V2, HOUSEHOLD_UI, TAX_AWARE_SOLVER, SURVIVOR_CASE,
-  DUAL_CURRENCY_HEADLINE, SCENARIOS_UI; `false` disables); default plan retires at 50; scenarios UI no longer
-  offers move-to-US / SS claim-age presets (engine retained)
+- ✅ Core consolidation (issue #138; spec `specs/core-consolidation.spec.md`): every plan is a household of one or two
+  (`Plan.household` required, `partner` optional; saved single-person plans migrate on load, schema v3); one
+  after-tax solver (`tax-aware-solver.ts`) feeds headline, survivor case, scenarios and sensitivity; the six
+  UI flags are gone (everything unconditional); one "confirm with your advisor" disclosure replaces per-figure
+  unverified badges. Default plan retires at 50; no move-to-US / SS claim-age presets (engines retained)
+- ✅ Headline hero (`HeadlineCard`, `src/lib/headline.ts`), survivor case (`survivor-case.ts`), dual £/$ headline
+  (`dual-currency.ts`); specs `headline-clarity`, `tax-aware-solver`, `survivor-case-dual-currency`
 - ✅ Page layout (issue #139; spec `specs/page-layout.spec.md`): headline answer block first, then inputs (`PeopleSection` with identical You/Partner cards, income and cash flow, accounts, goals, benefits, scenarios, assumptions), then details, then a collapsed "How this is calculated" panel (`HeadlineDetails`: tax, FX, assumptions). Layout only; no engine changes
 - ✅ Wrapper gross-to-net tax (`wrapper-tax.ts`), foreign tax credit (`foreign-tax-credit.ts`),
   State Pension / Social Security estimators (`state-benefits.ts`), salary growth and employer

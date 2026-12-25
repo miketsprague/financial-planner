@@ -2,10 +2,8 @@ import type { Plan } from "@/types";
 import { isValidProjectionProfile } from "./calculations";
 import { normalizeGbpPerUsd } from "./currency";
 import { runMonteCarloSimulation } from "./monte-carlo";
-import {
-  DEFAULT_SUCCESS_THRESHOLD,
-  solveRequiredPortfolio,
-} from "./required-portfolio";
+import { DEFAULT_SUCCESS_THRESHOLD } from "./required-portfolio";
+import { solveTaxAwareRequiredPortfolio } from "./tax-aware-solver";
 
 /** Years either side of the planned retirement age shown in the table. */
 export const RETIREMENT_AGE_WINDOW_YEARS = 5;
@@ -94,7 +92,8 @@ export function stageRetirementAgeTable(
         age,
         successProbability,
         requiredPot:
-          solveRequiredPortfolio(variant, { threshold })?.requiredPot ?? null,
+          solveTaxAwareRequiredPortfolio(variant, { threshold })?.requiredPot ??
+          null,
         meetsThreshold: successProbability >= threshold,
         isPlanned: age === planned,
       });
@@ -128,7 +127,13 @@ function applyDelta(plan: Plan, kind: SensitivityKind, delta: number): Plan {
   if (kind === "spending") {
     next.cashFlow.retirementSpending.amount *= 1 + delta;
   } else if (kind === "return") {
-    for (const account of next.accounts) account.expectedReturn += delta;
+    const { partner, jointAccounts } = next.household;
+    for (const account of [
+      ...next.accounts,
+      ...(partner?.accounts ?? []),
+      ...jointAccounts,
+    ])
+      account.expectedReturn += delta;
   } else {
     next.assumptions.gbpPerUsd = normalizeGbpPerUsd(
       plan.assumptions.gbpPerUsd * (1 + delta),
@@ -159,7 +164,8 @@ export function stageSensitivity(
   const jobs: (() => void)[] = [
     () => {
       baseRequiredPot =
-        solveRequiredPortfolio(plan, { threshold })?.requiredPot ?? null;
+        solveTaxAwareRequiredPortfolio(plan, { threshold })?.requiredPot ??
+        null;
       baseSuccessProbability = runMonteCarloSimulation(plan).successProbability;
     },
   ];
@@ -168,7 +174,8 @@ export function stageSensitivity(
       jobs.push(() => {
         const variant = applyDelta(plan, kind, delta);
         const requiredPot =
-          solveRequiredPortfolio(variant, { threshold })?.requiredPot ?? null;
+          solveTaxAwareRequiredPortfolio(variant, { threshold })?.requiredPot ??
+          null;
         stepRows.set(`${kind}:${delta}`, {
           kind,
           delta,

@@ -36,11 +36,8 @@ describe("DualCurrencyHeadline", () => {
     ).toHaveDisplayValue("0.79");
   });
 
-  it("labels the rate unverified and discloses what the conversion assumes", () => {
+  it("discloses what the conversion assumes", () => {
     setup();
-    expect(
-      screen.getByText(strings.dualCurrency.unverifiedBadge),
-    ).toBeInTheDocument();
     for (const point of strings.dualCurrency.points) {
       expect(screen.getByText(point)).toBeInTheDocument();
     }

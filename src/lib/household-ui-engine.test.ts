@@ -10,8 +10,9 @@ import {
   isValidHousehold,
   projectHousehold,
   projectHouseholdWithReturnShock,
+  createSoloHousehold,
 } from "./household";
-import { createDefaultHousehold } from "./household-edit";
+import { createDefaultHousehold, removePartner } from "./household-edit";
 import { runMonteCarloSimulation } from "./monte-carlo";
 import { solveRequiredPortfolio } from "./required-portfolio";
 import { computeInsights } from "./insights";
@@ -39,6 +40,7 @@ function couple(): Plan {
   const base = createExamplePlan();
   const plan: Plan = {
     ...base,
+    household: createSoloHousehold({ isUsPerson: false }),
     profile: {
       ...base.profile,
       currentAge: 40,
@@ -63,7 +65,7 @@ function couple(): Plan {
     household: {
       ...household,
       partner: {
-        ...household.partner,
+        ...household.partner!,
         currentAge: 38,
         retirementAge: 65,
         planningAge: 92,
@@ -80,15 +82,14 @@ describe("household retirement age and validity", () => {
     expect(householdRetirementAge(couple())).toBe(67);
   });
 
-  it("falls back to the profile retirement age without a household", () => {
-    const { household: _h, ...single } = couple();
-    void _h;
+  it("falls back to the profile retirement age without a partner", () => {
+    const single = removePartner(couple());
     expect(householdRetirementAge(single)).toBe(60);
   });
 
   it("is invalid when the partner's ages are out of order", () => {
     const plan = couple();
-    plan.household!.partner.retirementAge = 30;
+    plan.household.partner!.retirementAge = 30;
     expect(isValidHousehold(plan)).toBe(false);
     expect(isValidHousehold(couple())).toBe(true);
   });
@@ -102,7 +103,7 @@ describe("household totals", () => {
 
   it("sums planned contributions across owners", () => {
     const plan = couple();
-    plan.household!.partner.accounts[0].annualContribution = 3000;
+    plan.household.partner!.accounts[0].annualContribution = 3000;
     plan.accounts[0].annualContribution = 1000;
     expect(computeHouseholdPlannedContributions(plan)).toBe(4000);
   });
@@ -113,8 +114,8 @@ describe("household totals", () => {
 
   it("ignores income of a person who is retired or not working", () => {
     const plan = couple();
-    plan.household!.partner.employment = "retired";
-    plan.household!.primaryEmployment = "not-working";
+    plan.household.partner!.employment = "retired";
+    plan.household.primaryEmployment = "not-working";
     expect(computeHouseholdAnnualSavings(plan)).toBe(-40000);
   });
 });
@@ -127,10 +128,11 @@ describe("plan-engine facade", () => {
     expect(annualSavingsForPlan(plan)).toBe(40000);
   });
 
-  it("returns single-person numbers without a household", () => {
-    const { household: _h, ...single } = couple();
-    void _h;
-    expect(projectForPlan(single)).toEqual(projectPlan(single));
+  it("returns primary-only numbers without a partner", () => {
+    const single = removePartner(couple());
+    expect(projectForPlan(single).map((p) => p.closingBalance)).toEqual(
+      projectPlan(single).map((p) => p.closingBalance),
+    );
     expect(netWorthForPlan(single)).toBe(computeNetWorth(single));
   });
 });
@@ -160,10 +162,10 @@ describe("household projection details", () => {
 });
 
 describe("householdRetirementInputs", () => {
-  it("returns null without a valid household", () => {
-    const { household: _h, ...single } = couple();
-    void _h;
-    expect(householdRetirementInputs(single)).toBeNull();
+  it("returns null with an invalid household", () => {
+    const invalid = couple();
+    invalid.household.partner!.retirementAge = 30;
+    expect(householdRetirementInputs(invalid)).toBeNull();
   });
 
   it("covers every year from household retirement to the last planning age", () => {
@@ -176,9 +178,9 @@ describe("householdRetirementInputs", () => {
   it("averages returns when every balance is zero", () => {
     const plan = couple();
     plan.accounts[0].balance = 0;
-    plan.household!.partner.accounts[0].balance = 0;
-    plan.household!.jointAccounts[0].balance = 0;
-    plan.household!.jointAccounts[0].expectedReturn = 0.06;
+    plan.household.partner!.accounts[0].balance = 0;
+    plan.household.jointAccounts[0].balance = 0;
+    plan.household.jointAccounts[0].expectedReturn = 0.06;
     expect(householdRetirementInputs(plan)!.expectedReturn).toBeCloseTo(
       0.14 / 3,
       10,
@@ -189,8 +191,7 @@ describe("householdRetirementInputs", () => {
 describe("household Monte Carlo", () => {
   it("simulates the household rather than the primary person alone", () => {
     const plan = couple();
-    const { household: _h, ...single } = plan;
-    void _h;
+    const single = removePartner(plan);
     const household = runMonteCarloSimulation(plan);
     const alone = runMonteCarloSimulation(single);
     expect(household.percentiles[0].p50).toBeGreaterThan(
@@ -211,7 +212,7 @@ describe("household Monte Carlo", () => {
 
   it("returns an empty result for an invalid household", () => {
     const plan = couple();
-    plan.household!.partner.retirementAge = 30;
+    plan.household.partner!.retirementAge = 30;
     expect(runMonteCarloSimulation(plan).runs).toBe(0);
   });
 });
@@ -219,8 +220,7 @@ describe("household Monte Carlo", () => {
 describe("household required portfolio", () => {
   it("solves a different number than the primary person alone", () => {
     const plan = couple();
-    const { household: _h, ...single } = plan;
-    void _h;
+    const single = removePartner(plan);
     const joint = solveRequiredPortfolio(plan)!;
     const alone = solveRequiredPortfolio(single)!;
     expect(joint.requiredPot).not.toBeCloseTo(alone.requiredPot, 0);
@@ -229,7 +229,7 @@ describe("household required portfolio", () => {
 
   it("needs a smaller pot when the survivor keeps less spending", () => {
     const lean = couple();
-    lean.household!.survivorSpendingRatio = 0.5;
+    lean.household.survivorSpendingRatio = 0.5;
     expect(solveRequiredPortfolio(lean)!.requiredPot).toBeLessThan(
       solveRequiredPortfolio(couple())!.requiredPot,
     );
@@ -237,7 +237,7 @@ describe("household required portfolio", () => {
 
   it("returns null for an invalid household", () => {
     const plan = couple();
-    plan.household!.partner.retirementAge = 30;
+    plan.household.partner!.retirementAge = 30;
     expect(solveRequiredPortfolio(plan)).toBeNull();
   });
 });
@@ -245,32 +245,32 @@ describe("household required portfolio", () => {
 describe("household insights", () => {
   it("flags the partner's early UK pension access", () => {
     const plan = couple();
-    plan.household!.partner.retirementAge = 50;
-    plan.household!.partner.accounts[0].type = "uk-sipp";
+    plan.household.partner!.retirementAge = 50;
+    plan.household.partner!.accounts[0].type = "uk-sipp";
     const ids = computeInsights(plan, null).map((i) => i.id);
     expect(ids).toContain("early-uk-pension-access");
   });
 
   it("does not flag early access for a late-retiring partner", () => {
     const plan = couple();
-    plan.household!.partner.accounts[0].type = "uk-sipp";
+    plan.household.partner!.accounts[0].type = "uk-sipp";
     const ids = computeInsights(plan, null).map((i) => i.id);
     expect(ids).not.toContain("early-uk-pension-access");
   });
 
   it("notes the filing election when someone is a US person", () => {
     const plan = couple();
-    plan.household!.partner.isUsPerson = true;
+    plan.household.partner!.isUsPerson = true;
     const auto = computeInsights(plan, null).find(
       (i) => i.id === "household-us-filing",
     )!;
     expect(auto.detail).toContain("lower-tax");
-    plan.household!.filingElection = "mfs";
+    plan.household.filingElection = "mfs";
     const mfs = computeInsights(plan, null).find(
       (i) => i.id === "household-us-filing",
     )!;
     expect(mfs.detail).toContain("separately (MFS)");
-    plan.household!.filingElection = "mfj";
+    plan.household.filingElection = "mfj";
     expect(
       computeInsights(plan, null).find((i) => i.id === "household-us-filing")!
         .detail,
@@ -285,7 +285,7 @@ describe("household insights", () => {
   it("counts every account when judging cash concentration", () => {
     const plan = couple();
     plan.accounts[0].type = "us-401k";
-    plan.household!.partner.accounts[0].balance = 1_000_000;
+    plan.household.partner!.accounts[0].balance = 1_000_000;
     expect(computeInsights(plan, null).map((i) => i.id)).toContain(
       "concentrated-cash",
     );
