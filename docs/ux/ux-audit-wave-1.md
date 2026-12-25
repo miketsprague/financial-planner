@@ -267,7 +267,7 @@ assumes both people live to their own planning age.
 
 **Impact.** For a couple the survivor years are often the binding constraint (one State Pension
 and one Social Security stream lost, tax filing status changes from MFJ to single after the
-death year, UK allowances halve). It must not be an afterthought.
+death year). It must not be an afterthought.
 
 **Recommendation.**
 
