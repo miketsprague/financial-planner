@@ -168,5 +168,6 @@ When working in a specific mode, load the corresponding agent file for specialis
 - `next.config.ts` sets `output: "export"` — dynamic routes require `generateStaticParams`.
 - No server-side APIs — all data is ephemeral in client state or `localStorage`.
 - Vitest uses `happy-dom` as the test environment (see `vitest.config.ts`).
-- Playwright tests are in `e2e/` — run separately with `npx playwright test`.
+- Playwright tests are in `e2e/` — run separately with `npx playwright test` after `npm run build` (CI runs `e2e/happy-path.spec.ts` in a dedicated `e2e` job).
+- CI runs `npm run test:coverage`, which enforces ≥80% statements/branches/functions/lines across `src/components/**`. Use `expectNoStructuralA11yIssues` from `src/test-a11y.ts` in component tests for basic a11y checks.
 - Tailwind v4 — configuration syntax differs from v3; see Tailwind v4 docs.
