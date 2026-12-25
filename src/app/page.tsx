@@ -10,7 +10,7 @@ import { useTaxAwareSolverFlag } from "@/hooks/useTaxAwareSolverFlag";
 import { computeHeadlineFigures, type HeadlineBasis } from "@/lib/headline";
 import { annualSavingsForPlan, netWorthForPlan } from "@/lib/plan-engine";
 import { householdRetirementAge, isValidHousehold } from "@/lib/household";
-import { listOwnedAccounts } from "@/lib/household-edit";
+import { listOwnedAccounts, setPrimaryUsPerson } from "@/lib/household-edit";
 import { useHouseholdActions } from "@/hooks/useHouseholdActions";
 import { useHouseholdUiFlag } from "@/hooks/useHouseholdUiFlag";
 import { HouseholdSection } from "@/components/household/HouseholdSection";
@@ -72,6 +72,15 @@ export default function Home() {
   const scenariosUi = useScenariosUiFlag();
   const scenarioState = useScenarios();
   const householdActions = useHouseholdActions(updatePlan);
+  const addPartnerAndScroll = () => {
+    householdActions.enableHousehold();
+    // Wait for the editor to render before scrolling to it.
+    setTimeout(() => {
+      const el = document.getElementById("household");
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      el?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
+    }, 0);
+  };
   const { household } = plan;
   const householdValid = !household || isValidHousehold(plan);
   const retirementAge = householdRetirementAge(plan);
@@ -157,6 +166,7 @@ export default function Home() {
             onSpendingRatioChange={(survivorSpendingRatio) =>
               householdActions.updateHousehold({ survivorSpendingRatio })
             }
+            onAddPartner={householdUi ? addPartnerAndScroll : undefined}
           />
         )}
 
@@ -237,10 +247,16 @@ export default function Home() {
             strings={strings}
             profile={plan.profile}
             onChange={(changes) =>
-              updatePlan((prev) => ({
-                ...prev,
-                profile: { ...prev.profile, ...changes },
-              }))
+              updatePlan((prev) => {
+                const { isUsPerson, ...rest } = changes;
+                const next = {
+                  ...prev,
+                  profile: { ...prev.profile, ...rest },
+                };
+                return isUsPerson === undefined
+                  ? next
+                  : setPrimaryUsPerson(next, isUsPerson);
+              })
             }
           />
           <CashFlowSection

@@ -9,6 +9,7 @@ import {
   computeHouseholdAnnualSavings,
   computeHouseholdNetWorth,
   computeHouseholdPlannedContributions,
+  hasUsPerson,
 } from "./household";
 
 /** Below this success probability, the plan is flagged as high-risk. */
@@ -212,10 +213,7 @@ export function computeInsights(
     });
   }
 
-  if (
-    household &&
-    (household.primaryIsUsPerson || household.partner.isUsPerson)
-  ) {
+  if (household && hasUsPerson(plan)) {
     const election = household.filingElection ?? "auto";
     insights.push({
       id: "household-us-filing",

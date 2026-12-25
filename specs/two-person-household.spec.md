@@ -41,6 +41,12 @@ Flag on adds a "Who is in the plan?" section (_Just me_ / _Me and a partner_; go
 - Household: US filing election (MFJ / MFS / auto lower-tax) and survivor spending ratio. The election is stored and surfaced in an insight; **projections do not yet apply US tax**.
 - Accounts: one list with an **Owner** (You / Partner / Joint) and the existing wrapper type per account. Storage still keeps three lists (`accounts`, `partner.accounts`, `jointAccounts`); changing owner moves the account. Partner benefits have their own section.
 
+### US-person status and discoverability
+
+- US-person status is a **per-person input that does not require a household**: `Profile.isUsPerson` (optional boolean; unset on older plans is treated as false, so old saved plans load unchanged) is a "US citizen or US tax resident" checkbox in the Profile section. New plans default it to true because the audience is US-UK dual citizens. `isPrimaryUsPerson(plan)` reads `household.primaryIsUsPerson` when a household exists, else the profile; the two are kept in sync (`setPrimaryUsPerson`, `updateHouseholdFields`). Creating a household copies the primary's status to the partner by default; the partner checkbox is visible in the Household section.
+- The "no US tax is applied" messages say how to fix it (tick the Profile checkbox, or the partner's in the Household section).
+- The Household section is always on the page (default-on flag) between the insights and the Profile section. The survivor card, shown for single-person plans, has an **Add a partner** button that creates the household and scrolls/focuses the editor.
+
 ### Household-aware numbers
 
 When `plan.household` exists, every number is for the household, never the primary alone:

@@ -63,4 +63,20 @@ describe("Home survivor and dual-currency flags", () => {
     await renderHome();
     expect(screen.getByText(strings.survivor.noHousehold)).toBeInTheDocument();
   });
+
+  it("defaults a fresh profile to a US person and adds a partner from the survivor card", async () => {
+    await renderHome();
+    expect(screen.getByLabelText(strings.profile.usPerson)).toBeChecked();
+    expect(
+      screen.getByRole("heading", { name: strings.household.title }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: strings.survivor.addPartner }),
+    );
+    expect(
+      await screen.findByLabelText(strings.household.partnerName),
+    ).toBeInTheDocument();
+    const partnerUs = screen.getAllByLabelText(strings.household.usPerson)[1];
+    expect(partnerUs).toBeChecked();
+  });
 });

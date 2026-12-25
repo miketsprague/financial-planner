@@ -111,7 +111,8 @@ const enGB = {
       filingElection: "Election in your household plan: {election}",
       filingAuto: "automatic (lower tax)",
       filingCompare: "Residual US tax: jointly {mfj}, separately {mfs}.",
-      filingNone: "No US person in the household, so no US tax is applied.",
+      filingNone:
+        'No one in the plan is marked as a US person, so no US tax is applied. If you are a US citizen or US tax resident, tick "US citizen or US tax resident" in Profile (and for a partner, in the Household section).',
       unverifiedTitle: "Some figures behind this are unverified",
       unverified:
         "This after-tax number uses tax figures flagged secondary or unverified (for example the US married-filing-separately brackets, the foreign tax credit rules and the UK pension access age). Treat it as indicative and confirm with an adviser.",
@@ -154,7 +155,10 @@ const enGB = {
     planningAge: "Planning age",
     yearsUKResident: "Years resident in the UK",
     reportingCurrency: "Reporting currency",
+    usPerson: "US citizen or US tax resident",
     hints: {
+      usPerson:
+        "US citizens owe US tax on worldwide income wherever they live. Tick this if you are one (most US-UK dual citizens are) so US tax is included. A partner is set in the Household section.",
       currentAge: "Your age today.",
       retirementAge:
         "The age you plan to stop earned income and contributions.",
@@ -431,7 +435,8 @@ const enGB = {
     intro:
       "A what-if, not a forecast. Pick who dies first, at what age, and how much of the household's spending carries on for the survivor.",
     noHousehold:
-      "Add a partner in the household section to see the survivor case.",
+      "Add a partner to see the survivor case. The Household section lets you enter their age, accounts and US person status.",
+    addPartner: "Add a partner",
     invalidHousehold:
       "The survivor case is hidden until both people's ages are in order.",
     unavailable: "We couldn't calculate the survivor case for this plan.",
@@ -463,7 +468,8 @@ const enGB = {
     usTax: "US tax after UK credit",
     filing:
       "US filing status: single (was married filing jointly or separately)",
-    filingNone: "No US person among the survivors, so no US tax is applied.",
+    filingNone:
+      'No survivor is marked as a US person, so no US tax is applied. Tick "US citizen or US tax resident" in Profile, or for a partner in the Household section.',
     stillWorking:
       "The survivor is still working that year, so tax on their earnings is not estimated.",
     unverifiedTitle: "Some figures behind this are unverified",
@@ -504,7 +510,7 @@ const enGB = {
     partnerIncome: "Partner's take-home income (per year)",
     primaryIncomeHint:
       "Your own take-home income and the household's spending are entered under Cash flow below.",
-    usPerson: "US person for tax (citizen or green-card holder)",
+    usPerson: "US citizen or US tax resident (citizen or green-card holder)",
     filingElection: "US filing election",
     filingOptions: {
       auto: "Automatic — whichever gives lower tax",

@@ -42,6 +42,22 @@ describe("SurvivorCaseCard", () => {
     expect(screen.queryByTestId("survivor-result")).not.toBeInTheDocument();
   });
 
+  it("offers an Add partner button that calls onAddPartner", () => {
+    const onAddPartner = vi.fn();
+    render(
+      <SurvivorCaseCard
+        strings={strings}
+        plan={createExamplePlan()}
+        onSpendingRatioChange={vi.fn()}
+        onAddPartner={onAddPartner}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: strings.survivor.addPartner }),
+    );
+    expect(onAddPartner).toHaveBeenCalledOnce();
+  });
+
   it("hides the case when the household ages are invalid", () => {
     const plan = householdPlan();
     plan.household!.partner.retirementAge = plan.household!.partner.currentAge;

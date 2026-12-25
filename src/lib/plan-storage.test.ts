@@ -250,6 +250,22 @@ describe("schema v1 -> v2 migration and household", () => {
     expect(result.ok && result.plan.household).toEqual(household);
   });
 
+  it("loads older plans without a profile US-person flag and rejects a non-boolean one", () => {
+    expect(isValidPlan(validPlan)).toBe(true);
+    expect(
+      isValidPlan({
+        ...validPlan,
+        profile: { ...validPlan.profile, isUsPerson: true },
+      }),
+    ).toBe(true);
+    expect(
+      isValidPlan({
+        ...validPlan,
+        profile: { ...validPlan.profile, isUsPerson: "yes" },
+      }),
+    ).toBe(false);
+  });
+
   it("rejects a malformed household", () => {
     expect(isValidPlan({ ...validPlan, household: { partner: 1 } })).toBe(
       false,

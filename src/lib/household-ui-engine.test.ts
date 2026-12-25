@@ -44,6 +44,7 @@ function couple(): Plan {
       currentAge: 40,
       retirementAge: 60,
       planningAge: 90,
+      isUsPerson: false,
       reportingCurrency: "GBP",
     },
     cashFlow: {

@@ -62,4 +62,19 @@ describe("ProfileSection", () => {
     );
     expect(onChange).toHaveBeenCalledWith({ reportingCurrency: "USD" });
   });
+
+  it("shows the US-person checkbox and reports changes without a household", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const profile = { ...createExamplePlan().profile, isUsPerson: false };
+    render(
+      <ProfileSection
+        strings={strings}
+        profile={profile}
+        onChange={onChange}
+      />,
+    );
+    await user.click(screen.getByLabelText(strings.profile.usPerson));
+    expect(onChange).toHaveBeenCalledWith({ isUsPerson: true });
+  });
 });

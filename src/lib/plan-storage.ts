@@ -88,7 +88,8 @@ function isProfile(value: unknown): value is Profile {
     isFiniteNumber(value.retirementAge) &&
     isFiniteNumber(value.planningAge) &&
     isFiniteNumber(value.yearsUKResident) &&
-    isCurrency(value.reportingCurrency)
+    isCurrency(value.reportingCurrency) &&
+    isOptional(value.isUsPerson, isBoolean)
   );
 }
 

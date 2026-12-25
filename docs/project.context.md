@@ -50,7 +50,7 @@ Monte Carlo simulation, deterministic plan insights, and a sourced cross-border 
 - ✅ Sourced, year-keyed tax tables (`src/lib/tax-config.ts`) built from `docs/research/`
 - ✅ UK income tax/NI (`income-tax.ts`) and US federal tax (`us-federal-tax.ts`) engines
 - ✅ Two-person household projection (`household.ts`; editor UI and household-aware projection/Monte Carlo/
-  solver/insights behind `NEXT_PUBLIC_FF_HOUSEHOLD_UI`)
+  solver/insights behind `NEXT_PUBLIC_FF_HOUSEHOLD_UI`; per-person US-person flag on Profile works without a household)
 - ✅ Required-portfolio solver (`required-portfolio.ts`; "Your number" card behind
   `NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`, off by default and unset in all workflows)
 - ✅ Headline V2 hero (`HeadlineCard`, `src/lib/headline.ts`, flag `NEXT_PUBLIC_FF_HEADLINE_V2`, default on; spec `specs/headline-clarity.spec.md`)

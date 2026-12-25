@@ -6,7 +6,10 @@ import type {
   HouseholdMember,
   Plan,
 } from "@/types";
-import { DEFAULT_SURVIVOR_SPENDING_RATIO } from "./household";
+import {
+  DEFAULT_SURVIVOR_SPENDING_RATIO,
+  isPrimaryUsPerson,
+} from "./household";
 
 export type OwnedAccount = { account: Account; owner: AccountOwner };
 
@@ -15,7 +18,7 @@ export function createDefaultHousehold(plan: Plan): Household {
   const { profile, cashFlow } = plan;
   const partner: HouseholdMember = {
     name: "Partner",
-    isUsPerson: false,
+    isUsPerson: isPrimaryUsPerson(plan),
     currentAge: profile.currentAge,
     retirementAge: profile.retirementAge,
     planningAge: profile.planningAge,
@@ -26,7 +29,7 @@ export function createDefaultHousehold(plan: Plan): Household {
   };
   return {
     primaryName: "You",
-    primaryIsUsPerson: false,
+    primaryIsUsPerson: isPrimaryUsPerson(plan),
     filingElection: "auto",
     primaryEmployment: "employed",
     partner,
@@ -133,7 +136,23 @@ export function updateHouseholdFields(
   changes: Partial<Omit<Household, "partner" | "jointAccounts">>,
 ): Plan {
   if (!plan.household) return plan;
-  return { ...plan, household: { ...plan.household, ...changes } };
+  const profile =
+    changes.primaryIsUsPerson === undefined
+      ? plan.profile
+      : { ...plan.profile, isUsPerson: changes.primaryIsUsPerson };
+  return { ...plan, profile, household: { ...plan.household, ...changes } };
+}
+
+/** Sets the primary person's US-person flag, with or without a household. */
+export function setPrimaryUsPerson(plan: Plan, isUsPerson: boolean): Plan {
+  const profile = { ...plan.profile, isUsPerson };
+  return plan.household
+    ? {
+        ...plan,
+        profile,
+        household: { ...plan.household, primaryIsUsPerson: isUsPerson },
+      }
+    : { ...plan, profile };
 }
 
 function mapPartnerBenefits(

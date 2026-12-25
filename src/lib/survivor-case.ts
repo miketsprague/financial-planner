@@ -11,6 +11,8 @@ import {
   householdRetirementAge,
   isValidHousehold,
   projectHousehold,
+  hasUsPerson,
+  isPrimaryUsPerson,
 } from "./household";
 import { solveRequiredPortfolio } from "./required-portfolio";
 import {
@@ -230,7 +232,7 @@ export function computeSurvivorCase(
     const stillWorking = point.earnedIncome > 0;
     const usPerson = deceasedIsPrimary
       ? household.partner.isUsPerson === true
-      : household.primaryIsUsPerson === true;
+      : isPrimaryUsPerson(plan);
 
     let tax: SurvivorTaxYear | null = null;
     if (!stillWorking) {
@@ -281,9 +283,7 @@ export function computeSurvivorCase(
   )
     weakest = result.weakestStatus;
   usesUnverified = usesUnverified || solverUnverified;
-  const usInPlay =
-    household.primaryIsUsPerson === true ||
-    household.partner.isUsPerson === true;
+  const usInPlay = hasUsPerson(plan);
 
   return {
     deceased: input.deceased,
