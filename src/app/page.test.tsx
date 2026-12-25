@@ -180,4 +180,17 @@ describe("Home page household mode", () => {
     render(<Home />);
     expect(screen.getByTestId("household-notice-invalid")).toBeVisible();
   });
+
+  it("works together with the headline v2 hero", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FF_HEADLINE_V2", "true");
+    seedHouseholdPlan(true);
+    vi.resetModules();
+    const { default: HomeV2 } = await import("./page");
+    render(<HomeV2 />);
+    expect(await screen.findByTestId("required-pot")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Who is in the plan?" }),
+    ).toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
 });
