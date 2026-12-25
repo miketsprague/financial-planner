@@ -23,6 +23,8 @@ export type ScenarioPreset =
   | { kind: "retire-later"; years?: number }
   | { kind: "gbp-weakens" }
   | { kind: "move-to-us" }
+  /** The plan without its dated home sale/purchase events, to compare against the move. */
+  | { kind: "stay-put" }
   | {
       kind: "ss-claim-age";
       claimAge: number;
@@ -68,6 +70,11 @@ export function applyPreset(plan: Plan, preset: ScenarioPreset): Plan | null {
       next.profile.reportingCurrency = "USD";
       return next;
     }
+    case "stay-put": {
+      if (!plan.lifeEvents?.length) return null;
+      next.lifeEvents = [];
+      return next;
+    }
     case "ss-claim-age": {
       const ss = next.benefits.find(
         (b) => b.kind === "us-social-security" && b.enabled,
@@ -99,6 +106,8 @@ export function presetLabel(preset: ScenarioPreset): string {
       return `GBP −${GBP_SHOCK_FRACTION * 100}% vs USD`;
     case "move-to-us":
       return "Move to the US";
+    case "stay-put":
+      return "Stay put (no home sale or purchase)";
     case "ss-claim-age":
       return `Claim Social Security at ${preset.claimAge}`;
   }

@@ -306,3 +306,20 @@ single filer. The death age and who dies are assumptions, not predictions.
 **TypeScript:** `toDualCurrency` (`src/lib/dual-currency.ts`), `Assumptions.gbpPerUsd`
 
 "Your number" shown in both GBP and USD at the user's own, unverified exchange rate.
+
+---
+
+## Home and life event
+
+**TypeScript:** `Home`, `Mortgage`, `LifeEvent` (`src/types/index.ts`)
+
+An optional single home (value, real growth, optional mortgage) and dated `sell-home` / `buy-home`
+events. Home equity is outside the investable pot by default; mortgage payments count as spending;
+event surpluses and shortfalls flow to and from the pot. See `specs/home-and-move.spec.md`.
+
+---
+
+## SDLT 🇬🇧
+
+Stamp Duty Land Tax on a home purchase in England/NI, applied from `UK_SDLT_2026_27` in
+`src/lib/tax-config.ts`. No UK CGT applies to a main home.

@@ -56,6 +56,7 @@ src/
 │   ├── income-tax.ts     # UK income tax, savings/dividend tax, employee NI
 │   ├── us-federal-tax.ts # US federal income tax + MFJ/MFS comparison
 │   ├── household.ts      # Two-person household projection (Plan.household)
+│   ├── home.ts           # Home + mortgage + dated sell/buy events, SDLT (Plan.home, Plan.lifeEvents)
 │   ├── required-portfolio.ts # "Your number": pot needed for a target success rate
 │   ├── wrapper-tax.ts    # Gross-to-net withdrawal tax per wrapper (ISA/SIPP/401k/IRA/Roth/GIA)
 │   ├── foreign-tax-credit.ts # UK tax credited against US federal liability

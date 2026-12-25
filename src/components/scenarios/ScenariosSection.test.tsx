@@ -39,6 +39,46 @@ function setup(scenarios: Scenario[] = [], canAdd = true) {
   return { ...handlers, ...view };
 }
 
+describe("ScenariosSection home move", () => {
+  const movingPlan = {
+    ...plan,
+    lifeEvents: [
+      {
+        id: "sell",
+        kind: "sell-home" as const,
+        name: "Sell",
+        age: 40,
+        sellingCostRate: 0.02,
+      },
+    ],
+  };
+
+  it("offers a stay-put what-if only when the plan has home events", async () => {
+    const user = userEvent.setup();
+    const onAddPreset = vi.fn(() => true);
+    const props = {
+      strings,
+      scenarios: [],
+      canAdd: true,
+      onAddPreset,
+      onAddSnapshot: vi.fn(() => true),
+      onClone: vi.fn(),
+      onRename: vi.fn(),
+      onRemove: vi.fn(),
+    };
+    const { unmount } = render(<ScenariosSection {...props} plan={plan} />);
+    expect(
+      screen.queryByRole("button", { name: strings.scenarios.presets.stayPut }),
+    ).not.toBeInTheDocument();
+    unmount();
+    render(<ScenariosSection {...props} plan={movingPlan} />);
+    await user.click(
+      screen.getByRole("button", { name: strings.scenarios.presets.stayPut }),
+    );
+    expect(onAddPreset).toHaveBeenCalledWith({ kind: "stay-put" });
+  });
+});
+
 describe("ScenariosSection", () => {
   it("shows the baseline and an empty state with no scenarios", () => {
     setup();

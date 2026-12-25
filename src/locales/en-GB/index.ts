@@ -30,6 +30,7 @@ const enGB = {
       people: "Who's in the plan",
       cashFlow: "Income and cash flow",
       accounts: "Accounts",
+      home: "Home",
       scenarios: "Compare scenarios",
       assumptions: "Assumptions",
       details: "Details",
@@ -148,6 +149,7 @@ const enGB = {
     today: "Today's money",
     viewLabel: "Show values in",
     retirementLine: "Retirement",
+    homeEventLine: "Home move",
     summaryHeading: "Text summary of the chart",
     summaryIntro:
       "For screen-reader and text-only reference, the same data shown in the chart above:",
@@ -199,6 +201,66 @@ const enGB = {
       "Annual spending from retirement, in today's money.",
     amount: "Annual amount",
     currency: "Currency",
+  },
+
+  home: {
+    title: "Home",
+    intro:
+      "Your home sits outside the investable pot you need. Mortgage payments are counted as spending until the mortgage ends, so leave them out of your spending figures above.",
+    noHome: "No home added. Skip this if you rent.",
+    addHome: "Add a home",
+    removeHome: "Remove home",
+    name: "Name",
+    currency: "Currency",
+    value: "Value today",
+    growth: "Growth above inflation each year",
+    growthHint: "A cautious 0–2% is typical for property.",
+    hasMortgage: "I have a mortgage on this home",
+    mortgageBalance: "Mortgage balance",
+    mortgageRate: "Mortgage interest rate",
+    mortgageTerm: "Years left on the mortgage",
+    mortgageType: "Mortgage type",
+    mortgageTypes: {
+      repayment: "Repayment",
+      "interest-only":
+        "Interest-only (balance repaid from your pot at the end)",
+    },
+    equity:
+      "Home equity today: {amount} (value minus mortgage). Not counted in the pot you need.",
+    countEquity: "Count home equity towards retirement",
+    countEquityHint:
+      "Releases the equity into your pot at retirement, after 2% selling costs, as if you sell and downsize or rent. Include your housing cost in retirement spending.",
+    eventsHeading: "Future events",
+    eventsIntro:
+      "Sell and buy are two separate events, in date order. Money from a sale flows into your pot; a purchase is paid from the pot, less any new mortgage. Amounts are in today's money.",
+    addSell: "Add: sell home",
+    addBuy: "Add: buy home",
+    noEvents: "No events yet.",
+    removeEvent: "Remove event",
+    removeConfirm: "Remove this? This cannot be undone.",
+    eventName: "Label",
+    eventAge: "At your age",
+    eventAgeHint: "{years} from now. Events happen at the start of that year.",
+    yearsFromNow: { zero: "This year", other: "{count} years" },
+    sellingCost: "Selling costs (share of price)",
+    price: "Purchase price (today's money)",
+    purchaseCosts: "Legal and moving costs (today's money)",
+    runningCost: "Change in yearly running costs (today's money)",
+    runningCostHint: "Positive means you spend more each year from then on.",
+    newMortgage: "Take out a new mortgage",
+    newMortgageAmount: "Amount borrowed (today's money)",
+    stampDuty:
+      "Stamp duty (SDLT, England and Northern Ireland) on today's price: {amount}",
+    noStampDuty: "No UK stamp duty is applied to a purchase priced in USD.",
+    warnings: {
+      "buy-while-owning":
+        "You still own a home on this date, so this purchase is ignored. Add a sale first.",
+      "sell-without-home":
+        "There is no home to sell on this date, so this sale is ignored.",
+      "in-the-past": "This date is before your current age, so it is ignored.",
+    },
+    disclosure:
+      "Estimates only. UK main homes pay no capital gains tax (private residence relief); stamp duty uses standard England and Northern Ireland rates for a main home. US tax on a home sale, currency effects on a sterling mortgage and other cross-border detail are not modelled. Confirm with your advisor.",
   },
 
   accounts: {
@@ -547,6 +609,7 @@ const enGB = {
       retireEarlier: "Retire 2 years earlier",
       retireLater: "Retire 2 years later",
       gbpWeakens: "£ falls 15% vs $",
+      stayPut: "Without the home sale and purchase",
     },
     snapshotLabel: "Save the current plan as…",
     snapshotPlaceholder: "Scenario name",

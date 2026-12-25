@@ -55,6 +55,10 @@ export type UkNiValues = {
   mainRate: number;
   upperRate: number;
 };
+export type UkSdltValues = {
+  /** Standard residential rates: each band's rate applies to the price above `from`. */
+  bands: readonly { from: number; rate: number }[];
+};
 export type UkIsaValues = { annualLimit: number };
 
 export type UkPensionValues = {
@@ -447,6 +451,30 @@ export const UNVERIFIED_OMITTED = [
   "UK State Pension deferral uplift rate (supplied by the user if modelled)",
   "US Social Security claiming-age adjustment factors, PIA bend points and totalisation (benefit at claim age is user-supplied)",
 ] as const;
+
+/**
+ * England and Northern Ireland SDLT, standard rates for a main residence, effective 1 April 2025
+ * (the nil-rate band returned to £125,000). SECONDARY: the gov.uk page was read via a search
+ * snippet, not directly. Not modelled: first-time-buyer relief, the additional-dwelling and
+ * non-UK-resident surcharges, Scotland (LBTT) and Wales (LTT).
+ */
+export const UK_SDLT_2026_27 = {
+  taxYear: "2026/27",
+  jurisdiction: "UK",
+  sources: [
+    src("https://www.gov.uk/stamp-duty-land-tax/residential-property-rates"),
+  ],
+  verifiedStatus: "secondary",
+  values: {
+    bands: [
+      { from: 0, rate: 0 },
+      { from: 125_000, rate: 0.02 },
+      { from: 250_000, rate: 0.05 },
+      { from: 925_000, rate: 0.1 },
+      { from: 1_500_000, rate: 0.12 },
+    ],
+  },
+} as const satisfies TaxTable<UkSdltValues>;
 
 export type TaxYearKey = "2026/27" | "2026";
 

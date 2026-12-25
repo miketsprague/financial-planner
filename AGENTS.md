@@ -89,6 +89,8 @@ financial-planner/
 │   │   ├── income-tax.ts         # UK income tax + employee NI
 │   │   ├── us-federal-tax.ts     # US federal income tax
 │   │   ├── household.ts          # Two-person household projection
+│   │   ├── home.ts               # Home, mortgage, sell/buy events, SDLT
+│   │   ├── home-edit.ts          # Pure edit helpers for home and life events
 │   │   ├── required-portfolio.ts # "Your number" solver
 │   │   ├── wrapper-tax.ts        # Gross-to-net withdrawal tax by wrapper
 │   │   ├── foreign-tax-credit.ts # UK tax credited against US liability

@@ -9,6 +9,14 @@ import { computeHeadlineFigures, type HeadlineBasis } from "@/lib/headline";
 import { annualSavingsForPlan, netWorthForPlan } from "@/lib/plan-engine";
 import { householdRetirementAge, isValidHousehold } from "@/lib/household";
 import { listOwnedAccounts, setPrimaryUsPerson } from "@/lib/household-edit";
+import {
+  addLifeEvent,
+  createDefaultEvent,
+  removeLifeEvent,
+  setHome,
+  updateLifeEvent,
+} from "@/lib/home-edit";
+import { generateId } from "@/lib/example-plan";
 import { useHouseholdActions } from "@/hooks/useHouseholdActions";
 import { PeopleSection } from "@/components/household/PeopleSection";
 import { HouseholdNotice } from "@/components/household/HouseholdNotices";
@@ -27,6 +35,7 @@ import { ScenariosSection } from "@/components/scenarios/ScenariosSection";
 import { SensitivitySection } from "@/components/scenarios/SensitivitySection";
 import { InsightsPanel } from "@/components/dashboard/InsightsPanel";
 import { CashFlowSection } from "@/components/cash-flow/CashFlowSection";
+import { HomeSection } from "@/components/home/HomeSection";
 import { AccountsSection } from "@/components/accounts/AccountsSection";
 import { GoalsSection } from "@/components/goals/GoalsSection";
 import { BenefitsSection } from "@/components/benefits/BenefitsSection";
@@ -122,6 +131,7 @@ export default function Home() {
     ["household", nav.people],
     ["cash-flow", nav.cashFlow],
     ["accounts", nav.accounts],
+    ["home", nav.home],
     ["scenarios", nav.scenarios],
     ["assumptions", nav.assumptions],
     ["details", nav.details],
@@ -248,6 +258,26 @@ export default function Home() {
               : undefined
           }
           onOwnerChange={householdActions.changeAccountOwner}
+        />
+
+        <HomeSection
+          strings={strings}
+          plan={plan}
+          onHomeChange={(home) => updatePlan((prev) => setHome(prev, home))}
+          onAddEvent={(kind) =>
+            updatePlan((prev) =>
+              addLifeEvent(
+                prev,
+                createDefaultEvent(prev, kind, generateId("event")),
+              ),
+            )
+          }
+          onUpdateEvent={(id, changes) =>
+            updatePlan((prev) => updateLifeEvent(prev, id, changes))
+          }
+          onRemoveEvent={(id) =>
+            updatePlan((prev) => removeLifeEvent(prev, id))
+          }
         />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
