@@ -288,3 +288,21 @@ tax status.
 
 A non-negative number of years the user has been UK-resident, used only to surface the UK
 long-term-residence educational milestone in the Cross-border guide.
+
+---
+
+## Survivor case
+
+**TypeScript:** `computeSurvivorCase` (`src/lib/survivor-case.ts`), `Household.survivorSpendingRatio`
+
+A what-if in which one spouse dies at a chosen age: the survivor keeps a stated share of household
+spending, inherits the accounts and the higher State Pension / Social Security, and is taxed as a
+single filer. The death age and who dies are assumptions, not predictions.
+
+---
+
+## Dual-currency headline
+
+**TypeScript:** `toDualCurrency` (`src/lib/dual-currency.ts`), `Assumptions.gbpPerUsd`
+
+"Your number" shown in both GBP and USD at the user's own, unverified exchange rate.

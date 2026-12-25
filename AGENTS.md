@@ -94,6 +94,8 @@ financial-planner/
 │   │   ├── foreign-tax-credit.ts # UK tax credited against US liability
 │   │   ├── state-benefits.ts     # State Pension / Social Security estimators
 │   │   ├── income-growth.ts      # Salary growth + employer contributions
+│   │   ├── survivor-case.ts      # What the survivor needs if one spouse dies
+│   │   ├── dual-currency.ts      # GBP/USD view of one amount at a user FX rate
 │   │   ├── scenarios.ts          # Preset what-if scenarios
 │   │   ├── withdrawal-order.ts   # Withdrawal strategy comparison
 │   │   └── feature-flags.ts      # Off-by-default flags for engines without UI

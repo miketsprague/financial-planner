@@ -26,6 +26,9 @@ import { ProjectionChart } from "@/components/dashboard/ProjectionChart";
 import { HeadlineCard } from "@/components/dashboard/HeadlineCard";
 import { YourNumberCard } from "@/components/dashboard/YourNumberCard";
 import { useRequiredPortfolioFlag } from "@/hooks/useRequiredPortfolioFlag";
+import { useSurvivorCaseFlag } from "@/hooks/useSurvivorCaseFlag";
+import { useDualCurrencyHeadlineFlag } from "@/hooks/useDualCurrencyHeadlineFlag";
+import { SurvivorCaseCard } from "@/components/dashboard/SurvivorCaseCard";
 import { InsightsPanel } from "@/components/dashboard/InsightsPanel";
 import { ProfileSection } from "@/components/profile/ProfileSection";
 import { CashFlowSection } from "@/components/cash-flow/CashFlowSection";
@@ -62,6 +65,8 @@ export default function Home() {
   const [basis, setBasis] = useState<HeadlineBasis>("todays");
   const showYourNumber = useRequiredPortfolioFlag();
   const householdUi = useHouseholdUiFlag();
+  const survivorCase = useSurvivorCaseFlag();
+  const dualCurrencyHeadline = useDualCurrencyHeadlineFlag();
   const householdActions = useHouseholdActions(updatePlan);
   const { household } = plan;
   const householdValid = !household || isValidHousehold(plan);
@@ -128,6 +133,26 @@ export default function Home() {
             taxAware={taxAwareSolver}
             basis={basis}
             onBasisChange={setBasis}
+            onGbpPerUsdChange={
+              dualCurrencyHeadline
+                ? (gbpPerUsd) =>
+                    updatePlan((prev) => ({
+                      ...prev,
+                      assumptions: { ...prev.assumptions, gbpPerUsd },
+                    }))
+                : undefined
+            }
+          />
+        )}
+
+        {survivorCase && (
+          <SurvivorCaseCard
+            strings={strings}
+            plan={plan}
+            taxAware={taxAwareSolver}
+            onSpendingRatioChange={(survivorSpendingRatio) =>
+              householdActions.updateHousehold({ survivorSpendingRatio })
+            }
           />
         )}
 

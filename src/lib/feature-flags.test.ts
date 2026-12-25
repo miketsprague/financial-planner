@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+  DUAL_CURRENCY_HEADLINE_FLAG,
   HOUSEHOLD_UI_FLAG,
+  SURVIVOR_CASE_FLAG,
   resolveFlag,
   isCorrelatedMonteCarloEnabled,
   isHeadlineV2Enabled,
@@ -101,5 +103,25 @@ describe("HOUSEHOLD_UI_FLAG", () => {
     expect(HOUSEHOLD_UI_FLAG.env).toBe("NEXT_PUBLIC_FF_HOUSEHOLD_UI");
     expect(resolveFlag(undefined, null)).toBe(false);
     expect(resolveFlag(undefined, "true")).toBe(true);
+  });
+});
+
+describe("SURVIVOR_CASE_FLAG and DUAL_CURRENCY_HEADLINE_FLAG", () => {
+  it("have their own env vars and localStorage keys", () => {
+    expect(SURVIVOR_CASE_FLAG).toEqual({
+      env: "NEXT_PUBLIC_FF_SURVIVOR_CASE",
+      storageKey: "fp.flags.survivorCase",
+    });
+    expect(DUAL_CURRENCY_HEADLINE_FLAG).toEqual({
+      env: "NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE",
+      storageKey: "fp.flags.dualCurrencyHeadline",
+    });
+  });
+
+  it("are off by default and enabled by env or localStorage 'true' only", () => {
+    expect(resolveFlag(undefined, null)).toBe(false);
+    expect(resolveFlag("1", "yes")).toBe(false);
+    expect(resolveFlag(undefined, "true")).toBe(true);
+    expect(resolveFlag("true", null)).toBe(true);
   });
 });

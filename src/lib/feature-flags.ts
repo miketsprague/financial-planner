@@ -10,6 +10,18 @@ export const HOUSEHOLD_UI_FLAG = {
   storageKey: "fp.flags.householdUi",
 } as const;
 
+/** Survivor case ("what if one of us dies?") on the dashboard; off unless explicitly enabled. */
+export const SURVIVOR_CASE_FLAG = {
+  env: "NEXT_PUBLIC_FF_SURVIVOR_CASE",
+  storageKey: "fp.flags.survivorCase",
+} as const;
+
+/** Dual £/$ headline with a visible, editable FX rate; off unless explicitly enabled. */
+export const DUAL_CURRENCY_HEADLINE_FLAG = {
+  env: "NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE",
+  storageKey: "fp.flags.dualCurrencyHeadline",
+} as const;
+
 /** A flag is on only when its env value or localStorage value is exactly "true". */
 export function resolveFlag(
   envValue: string | undefined,

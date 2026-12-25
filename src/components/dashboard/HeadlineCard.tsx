@@ -13,6 +13,7 @@ import {
   type TaxAwareResult,
 } from "@/lib/tax-aware-solver";
 import { SectionCard } from "@/components/ui/SectionCard";
+import { DualCurrencyHeadline } from "./DualCurrencyHeadline";
 
 type HeadlineCardProps = {
   strings: LocaleStrings;
@@ -25,6 +26,8 @@ type HeadlineCardProps = {
   taxAware?: boolean;
   basis: HeadlineBasis;
   onBasisChange: (basis: HeadlineBasis) => void;
+  /** Show the number in both GBP and USD with an editable FX rate (NEXT_PUBLIC_FF_DUAL_CURRENCY_HEADLINE). */
+  onGbpPerUsdChange?: (gbpPerUsd: number) => void;
 };
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -41,6 +44,7 @@ export function HeadlineCard({
   taxAware = false,
   basis,
   onBasisChange,
+  onGbpPerUsdChange,
 }: HeadlineCardProps) {
   const s = strings.headline;
   const currency = plan.profile.reportingCurrency;
@@ -137,6 +141,16 @@ export function HeadlineCard({
             </>
           )}
         </div>
+
+        {onGbpPerUsdChange && (
+          <DualCurrencyHeadline
+            strings={strings}
+            amount={figures.requiredPot}
+            currency={currency}
+            gbpPerUsd={plan.assumptions.gbpPerUsd}
+            onGbpPerUsdChange={onGbpPerUsdChange}
+          />
+        )}
 
         {tax && (
           <TaxBreakdown
