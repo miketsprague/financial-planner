@@ -51,7 +51,7 @@ describe("solveRequiredPortfolio", () => {
           id: "b",
           name: "State pension",
           kind: "uk-state-pension",
-          startAge: 65,
+          startAge: p.profile.retirementAge,
           annualAmount: 10000,
           currency: "GBP",
           growthRate: 0,

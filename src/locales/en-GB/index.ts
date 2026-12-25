@@ -520,7 +520,7 @@ const enGB = {
       "Household view: balances are pooled, goals are shared and keyed to your age. Household retirement is when both of you are retired, shown in your age.",
     bannerTitle: "This plan includes a partner",
     bannerBody:
-      "Figures on this page are for the whole household, but the partner can only be viewed and edited when the household view is enabled (NEXT_PUBLIC_FF_HOUSEHOLD_UI=true).",
+      "Figures on this page are for the whole household, but the partner can only be viewed and edited when the household view is enabled (it is on unless NEXT_PUBLIC_FF_HOUSEHOLD_UI=false).",
     invalidTitle: "The partner's ages need attention",
     invalidBody:
       "Household figures are hidden until the partner's current, retirement and planning ages are in order (current ≤ retirement ≤ planning).",
@@ -543,23 +543,14 @@ const enGB = {
       retireEarlier: "Retire 2 years earlier",
       retireLater: "Retire 2 years later",
       gbpWeakens: "£ falls 15% vs $",
-      moveToUs: "Move to the US (reporting in $)",
     },
     snapshotLabel: "Save the current plan as…",
     snapshotPlaceholder: "Scenario name",
     snapshotAdd: "Save snapshot",
-    ssHeading: "Claim Social Security at a different age",
-    ssClaimAge: "Claim age",
-    ssMonthly: "Monthly benefit at that age (from your SSA statement)",
-    ssAdd: "Add Social Security scenario",
-    ssHint:
-      "Claiming adjustments are not modelled: enter the monthly figure your SSA statement shows for that age.",
     presetNotApplicable:
-      "That what-if does not apply to your plan (check your ages, or that an enabled US Social Security benefit exists).",
+      "That what-if does not apply to your plan (check your ages).",
     limitReached:
       "You can keep up to {max} scenarios. Remove one to add another.",
-    moveToUsNote:
-      "Move to the US only changes the reporting currency to USD. It does not model US residency tax, healthcare or relocation costs.",
     empty:
       "No scenarios yet. Add a what-if above to see how it changes your number.",
     comparisonCaption: "Scenario comparison against your current plan",

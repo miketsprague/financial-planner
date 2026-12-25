@@ -5,10 +5,8 @@ import { getLocaleStrings } from "@/locales";
 import { usePlanState } from "@/hooks/usePlanState";
 import { useProjection } from "@/hooks/useProjection";
 import { todaysMoneyInflationRate } from "@/lib/calculations";
-import {
-  isHeadlineV2Enabled,
-  isTaxAwareSolverEnabled,
-} from "@/lib/feature-flags";
+import { useHeadlineV2Flag } from "@/hooks/useHeadlineV2Flag";
+import { useTaxAwareSolverFlag } from "@/hooks/useTaxAwareSolverFlag";
 import { computeHeadlineFigures, type HeadlineBasis } from "@/lib/headline";
 import { annualSavingsForPlan, netWorthForPlan } from "@/lib/plan-engine";
 import { householdRetirementAge, isValidHousehold } from "@/lib/household";
@@ -45,8 +43,6 @@ import { DataControls } from "@/components/data/DataControls";
 import { Disclaimer } from "@/components/layout/Disclaimer";
 
 const strings = getLocaleStrings("en-GB");
-const headlineV2 = isHeadlineV2Enabled();
-const taxAwareSolver = isTaxAwareSolverEnabled();
 
 export default function Home() {
   const {
@@ -66,6 +62,8 @@ export default function Home() {
     resetToExample,
   } = usePlanState();
 
+  const headlineV2 = useHeadlineV2Flag();
+  const taxAwareSolver = useTaxAwareSolverFlag();
   const [basis, setBasis] = useState<HeadlineBasis>("todays");
   const showYourNumber = useRequiredPortfolioFlag();
   const householdUi = useHouseholdUiFlag();

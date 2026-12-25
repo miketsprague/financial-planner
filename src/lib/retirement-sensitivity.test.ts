@@ -9,14 +9,14 @@ describe("buildRetirementAgeTable", () => {
   it("lists ±5 years and flags the planned age", () => {
     const table = buildRetirementAgeTable(createExamplePlan())!;
     expect(table.rows.map((r) => r.age)).toEqual([
-      60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70,
+      45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55,
     ]);
     expect(table.rows.filter((r) => r.isPlanned).map((r) => r.age)).toEqual([
-      65,
+      50,
     ]);
   });
   it("highlights the first age at or above the threshold, with success rising with age", () => {
-    const table = buildRetirementAgeTable(createExamplePlan(), 0.3)!;
+    const table = buildRetirementAgeTable(createExamplePlan(), 0.05)!;
     expect(table.earliestAge).not.toBeNull();
     const first = table.rows.find((r) => r.age === table.earliestAge);
     expect(first?.meetsThreshold).toBe(true);

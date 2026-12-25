@@ -7,6 +7,9 @@ import { createDefaultHousehold } from "@/lib/household-edit";
 import { serializePlanEnvelope } from "@/lib/plan-storage";
 import { expectNoStructuralA11yIssues } from "@/test-a11y";
 
+// Default-on flags render the full dashboard, which is slow under coverage.
+vi.setConfig({ testTimeout: 30_000 });
+
 function makeStore() {
   const store = new Map<string, string>();
   return {
@@ -119,15 +122,15 @@ describe("Home page household mode", () => {
         household: createDefaultHousehold(plan),
       }),
     );
-    if (flagOn) store.setItem("fp.flags.householdUi", "true");
+    if (!flagOn) store.setItem("fp.flags.householdUi", "false");
     vi.stubGlobal("localStorage", store);
   }
 
-  it("shows no household controls and no notice for a single-person plan", () => {
+  it("shows the household editor and no notice for a single-person plan by default", () => {
     render(<Home />);
     expect(
-      screen.queryByRole("heading", { name: "Who is in the plan?" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: "Who is in the plan?" }),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("household-notice-unsupported")).toBeNull();
   });
 
@@ -156,7 +159,6 @@ describe("Home page household mode", () => {
   it("lets the user add a partner and reassign an account to joint", async () => {
     const user = userEvent.setup();
     const store = makeStore();
-    store.setItem("fp.flags.householdUi", "true");
     vi.stubGlobal("localStorage", store);
     render(<Home />);
     await user.selectOptions(
@@ -168,7 +170,7 @@ describe("Home page household mode", () => {
     expect(screen.getAllByLabelText("Owner")[0]).toBeInTheDocument();
     const saved = JSON.parse(store.getItem(PLAN_KEY)!);
     expect(saved.plan.household.jointAccounts).toHaveLength(1);
-  });
+  }, 30_000);
 
   it("explains invalid partner ages instead of showing numbers", () => {
     const plan = createExamplePlan();
@@ -182,7 +184,6 @@ describe("Home page household mode", () => {
   });
 
   it("works together with the headline v2 hero", async () => {
-    vi.stubEnv("NEXT_PUBLIC_FF_HEADLINE_V2", "true");
     seedHouseholdPlan(true);
     vi.resetModules();
     const { default: HomeV2 } = await import("./page");
@@ -198,7 +199,10 @@ describe("Home page household mode", () => {
 describe("Home page scenarios UI", () => {
   const SCENARIOS_KEY = "financial-planner:scenarios:v1";
 
-  it("shows no scenario or sensitivity sections by default", () => {
+  it("hides the scenario and sensitivity sections when the flag is explicitly false", () => {
+    const store = makeStore();
+    store.setItem("fp.flags.scenariosUi", "false");
+    vi.stubGlobal("localStorage", store);
     render(<Home />);
     expect(
       screen.queryByRole("heading", { name: "Compare scenarios" }),
@@ -211,7 +215,6 @@ describe("Home page scenarios UI", () => {
   it("adds, persists and removes a scenario when the flag is on", async () => {
     const user = userEvent.setup();
     const store = makeStore();
-    store.setItem("fp.flags.scenariosUi", "true");
     vi.stubGlobal("localStorage", store);
     render(<Home />);
     expect(

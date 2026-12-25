@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { getLocaleStrings } from "@/locales";
 
+// Default-on flags render the full dashboard, which is slow under coverage.
+vi.setConfig({ testTimeout: 30_000 });
+
 const strings = getLocaleStrings("en-GB");
 
 beforeEach(() => {
@@ -26,16 +29,27 @@ async function renderHome() {
 }
 
 describe("Home survivor and dual-currency flags", () => {
-  it("shows neither feature by default", async () => {
-    vi.stubEnv("NEXT_PUBLIC_FF_HEADLINE_V2", "true");
+  it("shows both features by default", async () => {
+    await renderHome();
+    expect(screen.getByTestId("dual-currency")).toBeInTheDocument();
+    expect(screen.getByText(strings.survivor.title)).toBeInTheDocument();
+  });
+
+  it("hides both features when explicitly turned off", async () => {
+    window.localStorage.setItem("fp.flags.dualCurrencyHeadline", "false");
+    window.localStorage.setItem("fp.flags.survivorCase", "false");
     await renderHome();
     expect(screen.queryByTestId("dual-currency")).not.toBeInTheDocument();
     expect(screen.queryByText(strings.survivor.title)).not.toBeInTheDocument();
   });
 
+  it("falls back to the legacy dashboard when headline V2 is explicitly off", async () => {
+    window.localStorage.setItem("fp.flags.headlineV2", "false");
+    await renderHome();
+    expect(screen.queryByTestId("required-pot")).not.toBeInTheDocument();
+  });
+
   it("shows the dual-currency headline and edits the plan's FX rate when on", async () => {
-    vi.stubEnv("NEXT_PUBLIC_FF_HEADLINE_V2", "true");
-    window.localStorage.setItem("fp.flags.dualCurrencyHeadline", "true");
     await renderHome();
     expect(screen.getByTestId("dual-currency")).toBeInTheDocument();
     const rate = screen.getAllByLabelText(strings.dualCurrency.rateLabel)[0];
@@ -46,7 +60,6 @@ describe("Home survivor and dual-currency flags", () => {
   });
 
   it("shows the survivor case when on, prompting for a partner on a single-person plan", async () => {
-    window.localStorage.setItem("fp.flags.survivorCase", "true");
     await renderHome();
     expect(screen.getByText(strings.survivor.noHousehold)).toBeInTheDocument();
   });

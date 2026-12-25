@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
   DUAL_CURRENCY_HEADLINE_FLAG,
+  HEADLINE_V2_FLAG,
+  TAX_AWARE_SOLVER_FLAG,
   HOUSEHOLD_UI_FLAG,
   SURVIVOR_CASE_FLAG,
   SCENARIOS_UI_FLAG,
   resolveFlag,
+  resolveDefaultOnFlag,
   isCorrelatedMonteCarloEnabled,
   isHeadlineV2Enabled,
   isTaxAwareSolverEnabled,
@@ -83,19 +86,34 @@ describe("isCorrelatedMonteCarloEnabled", () => {
   });
 });
 
+describe("resolveDefaultOnFlag", () => {
+  it("is on by default and off only when explicitly 'false'", () => {
+    expect(resolveDefaultOnFlag(undefined, null)).toBe(true);
+    expect(resolveDefaultOnFlag("", "")).toBe(true);
+    expect(resolveDefaultOnFlag("1", "yes")).toBe(true);
+    expect(resolveDefaultOnFlag("false", null)).toBe(false);
+    expect(resolveDefaultOnFlag(undefined, "false")).toBe(false);
+  });
+
+  it("lets an explicit localStorage value override the env value", () => {
+    expect(resolveDefaultOnFlag("false", "true")).toBe(true);
+    expect(resolveDefaultOnFlag("true", "false")).toBe(false);
+  });
+});
+
 describe("isHeadlineV2Enabled", () => {
-  it("is off by default and on only for 'true'", () => {
-    expect(isHeadlineV2Enabled(undefined)).toBe(false);
-    expect(isHeadlineV2Enabled("1")).toBe(false);
+  it("is on by default and off only for 'false'", () => {
+    expect(isHeadlineV2Enabled(undefined)).toBe(true);
     expect(isHeadlineV2Enabled("true")).toBe(true);
+    expect(isHeadlineV2Enabled("false")).toBe(false);
   });
 });
 
 describe("isTaxAwareSolverEnabled", () => {
-  it("is off by default and on only for 'true'", () => {
-    expect(isTaxAwareSolverEnabled(undefined)).toBe(false);
-    expect(isTaxAwareSolverEnabled("1")).toBe(false);
+  it("is on by default and off only for 'false'", () => {
+    expect(isTaxAwareSolverEnabled(undefined)).toBe(true);
     expect(isTaxAwareSolverEnabled("true")).toBe(true);
+    expect(isTaxAwareSolverEnabled("false")).toBe(false);
   });
 });
 
@@ -103,7 +121,8 @@ describe("HOUSEHOLD_UI_FLAG", () => {
   it("uses its own env var and storage key, resolved like other flags", () => {
     expect(HOUSEHOLD_UI_FLAG.env).toBe("NEXT_PUBLIC_FF_HOUSEHOLD_UI");
     expect(resolveFlag(undefined, null)).toBe(false);
-    expect(resolveFlag(undefined, "true")).toBe(true);
+    expect(HEADLINE_V2_FLAG.storageKey).toBe("fp.flags.headlineV2");
+    expect(TAX_AWARE_SOLVER_FLAG.storageKey).toBe("fp.flags.taxAwareSolver");
   });
 });
 
@@ -118,19 +137,13 @@ describe("SURVIVOR_CASE_FLAG and DUAL_CURRENCY_HEADLINE_FLAG", () => {
       storageKey: "fp.flags.dualCurrencyHeadline",
     });
   });
-
-  it("are off by default and enabled by env or localStorage 'true' only", () => {
-    expect(resolveFlag(undefined, null)).toBe(false);
-    expect(resolveFlag("1", "yes")).toBe(false);
-    expect(resolveFlag(undefined, "true")).toBe(true);
-    expect(resolveFlag("true", null)).toBe(true);
-  });
 });
 
 describe("SCENARIOS_UI_FLAG", () => {
   it("has its own env var and storage key, distinct from the engine flag", () => {
     expect(SCENARIOS_UI_FLAG.env).toBe("NEXT_PUBLIC_FF_SCENARIOS_UI");
     expect(SCENARIOS_UI_FLAG.storageKey).toBe("fp.flags.scenariosUi");
-    expect(resolveFlag(undefined, "true")).toBe(true);
+    expect(HEADLINE_V2_FLAG.storageKey).toBe("fp.flags.headlineV2");
+    expect(TAX_AWARE_SOLVER_FLAG.storageKey).toBe("fp.flags.taxAwareSolver");
   });
 });

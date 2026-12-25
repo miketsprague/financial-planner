@@ -17,7 +17,7 @@ export function createExamplePlan(): Plan {
   return {
     profile: {
       currentAge: 35,
-      retirementAge: 65,
+      retirementAge: 50,
       planningAge: 95,
       yearsUKResident: 8,
       reportingCurrency: "GBP",
