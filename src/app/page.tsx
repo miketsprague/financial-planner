@@ -13,7 +13,7 @@ import { householdRetirementAge, isValidHousehold } from "@/lib/household";
 import { listOwnedAccounts, setPrimaryUsPerson } from "@/lib/household-edit";
 import { useHouseholdActions } from "@/hooks/useHouseholdActions";
 import { useHouseholdUiFlag } from "@/hooks/useHouseholdUiFlag";
-import { HouseholdSection } from "@/components/household/HouseholdSection";
+import { PeopleSection } from "@/components/household/PeopleSection";
 import { HouseholdNotice } from "@/components/household/HouseholdNotices";
 import { computeInsights } from "@/lib/insights";
 import {
@@ -22,6 +22,8 @@ import {
 } from "@/components/dashboard/DashboardMetrics";
 import { ProjectionChart } from "@/components/dashboard/ProjectionChart";
 import { HeadlineCard } from "@/components/dashboard/HeadlineCard";
+import { HeadlineDetails } from "@/components/dashboard/HeadlineDetails";
+import { useHeadlineSolve } from "@/hooks/useHeadlineSolve";
 import { YourNumberCard } from "@/components/dashboard/YourNumberCard";
 import { useRequiredPortfolioFlag } from "@/hooks/useRequiredPortfolioFlag";
 import { useSurvivorCaseFlag } from "@/hooks/useSurvivorCaseFlag";
@@ -32,7 +34,6 @@ import { useScenariosUiFlag } from "@/hooks/useScenariosUiFlag";
 import { ScenariosSection } from "@/components/scenarios/ScenariosSection";
 import { SensitivitySection } from "@/components/scenarios/SensitivitySection";
 import { InsightsPanel } from "@/components/dashboard/InsightsPanel";
-import { ProfileSection } from "@/components/profile/ProfileSection";
 import { CashFlowSection } from "@/components/cash-flow/CashFlowSection";
 import { AccountsSection } from "@/components/accounts/AccountsSection";
 import { GoalsSection } from "@/components/goals/GoalsSection";
@@ -106,11 +107,57 @@ export default function Home() {
     resultsRetirementAge,
   );
 
+  const headlineSolve = useHeadlineSolve(
+    resultsPlan,
+    taxAwareSolver,
+    headlineV2,
+  );
+
   const tileBalance =
     headlineV2 && basis === "todays"
       ? computeHeadlineFigures(resultsPlan, 0, balanceAtRetirement, "todays")
           .projected
       : balanceAtRetirement;
+
+  const dashboardMetrics = (
+    <DashboardMetrics
+      strings={strings}
+      currency={resultsPlan.profile.reportingCurrency}
+      netWorth={netWorth}
+      annualSavings={annualSavings}
+      retirementAge={resultsRetirementAge}
+      successProbability={monteCarlo.successProbability}
+      balanceAtRetirement={tileBalance}
+      headlineV2={
+        headlineV2
+          ? {
+              basisSuffix:
+                basis === "todays"
+                  ? strings.dashboard.basisTodaysSuffix
+                  : strings.dashboard.basisNominalSuffix,
+            }
+          : undefined
+      }
+    />
+  );
+
+  const nav = strings.layout.nav;
+  const jumpLinks: [string, string][] = [
+    ...(headlineV2
+      ? ([["your-number", nav.answer]] as [string, string][])
+      : []),
+    ["household", nav.people],
+    ["cash-flow", nav.cashFlow],
+    ["accounts", nav.accounts],
+    ...(scenariosUi
+      ? ([["scenarios", nav.scenarios]] as [string, string][])
+      : []),
+    ["assumptions", nav.assumptions],
+    ["details", nav.details],
+    ...(headlineV2
+      ? ([["calculation", nav.calculation]] as [string, string][])
+      : []),
+  ];
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
@@ -154,7 +201,7 @@ export default function Home() {
           <HouseholdNotice strings={strings} kind="invalid" />
         )}
 
-        {headlineV2 && (
+        {headlineV2 ? (
           <HeadlineCard
             strings={strings}
             plan={resultsPlan}
@@ -163,130 +210,80 @@ export default function Home() {
             taxAware={taxAwareSolver}
             basis={basis}
             onBasisChange={setBasis}
-            onGbpPerUsdChange={
-              dualCurrencyHeadline
-                ? (gbpPerUsd) =>
-                    updatePlan((prev) => ({
-                      ...prev,
-                      assumptions: { ...prev.assumptions, gbpPerUsd },
-                    }))
-                : undefined
-            }
+            solved={headlineSolve}
           />
+        ) : (
+          <>
+            {dashboardMetrics}
+            {showYourNumber && (
+              <YourNumberCard
+                strings={strings}
+                plan={resultsPlan}
+                balanceAtRetirement={balanceAtRetirement}
+              />
+            )}
+          </>
         )}
 
-        {survivorCase && (
-          <SurvivorCaseCard
-            strings={strings}
-            plan={resultsPlan}
-            taxAware={taxAwareSolver}
-            onSpendingRatioChange={(survivorSpendingRatio) =>
-              householdActions.updateHousehold({ survivorSpendingRatio })
-            }
-            onAddPartner={householdUi ? addPartnerAndScroll : undefined}
-          />
-        )}
+        <nav
+          aria-label={strings.layout.jumpTo}
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
+        >
+          <span className="text-zinc-600 dark:text-zinc-400">
+            {strings.layout.jumpTo}:
+          </span>
+          {jumpLinks.map(([href, label]) => (
+            <a
+              key={href}
+              href={`#${href}`}
+              className="text-blue-700 underline dark:text-blue-400"
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
 
-        <DashboardMetrics
+        <PeopleSection
           strings={strings}
-          currency={resultsPlan.profile.reportingCurrency}
-          netWorth={netWorth}
-          annualSavings={annualSavings}
-          retirementAge={resultsRetirementAge}
-          successProbability={monteCarlo.successProbability}
-          balanceAtRetirement={tileBalance}
-          headlineV2={
-            headlineV2
+          plan={plan}
+          allowPartner={householdUi}
+          onProfileChange={(changes) =>
+            updatePlan((prev) => {
+              const { isUsPerson, ...rest } = changes;
+              const next = {
+                ...prev,
+                profile: { ...prev.profile, ...rest },
+              };
+              return isUsPerson === undefined
+                ? next
+                : setPrimaryUsPerson(next, isUsPerson);
+            })
+          }
+          onEnable={householdActions.enableHousehold}
+          onDisable={householdActions.disableHousehold}
+          onHouseholdChange={householdActions.updateHousehold}
+          onPartnerChange={householdActions.updatePartnerFields}
+        />
+
+        <CashFlowSection
+          strings={strings}
+          cashFlow={plan.cashFlow}
+          onChange={(changes) =>
+            updatePlan((prev) => ({
+              ...prev,
+              cashFlow: { ...prev.cashFlow, ...changes },
+            }))
+          }
+          partnerIncome={
+            householdUi && household
               ? {
-                  basisSuffix:
-                    basis === "todays"
-                      ? strings.dashboard.basisTodaysSuffix
-                      : strings.dashboard.basisNominalSuffix,
+                  value: household.partner.takeHomeIncome,
+                  onChange: (takeHomeIncome) =>
+                    householdActions.updatePartnerFields({ takeHomeIncome }),
                 }
               : undefined
           }
         />
-
-        {showYourNumber && !headlineV2 && (
-          <YourNumberCard
-            strings={strings}
-            plan={resultsPlan}
-            balanceAtRetirement={balanceAtRetirement}
-          />
-        )}
-
-        <ProjectionChart
-          strings={strings}
-          currency={resultsPlan.profile.reportingCurrency}
-          projection={projection}
-          monteCarlo={monteCarlo}
-          currentAge={resultsPlan.profile.currentAge}
-          retirementAge={resultsRetirementAge}
-          inflationRate={todaysMoneyInflationRate(
-            resultsPlan.assumptions,
-            resultsPlan.profile.reportingCurrency,
-          )}
-        />
-
-        <InsightsPanel strings={strings} insights={insights} />
-
-        {householdUi && (
-          <HouseholdSection
-            strings={strings}
-            plan={plan}
-            onEnable={householdActions.enableHousehold}
-            onDisable={householdActions.disableHousehold}
-            onHouseholdChange={householdActions.updateHousehold}
-            onPartnerChange={householdActions.updatePartnerFields}
-          />
-        )}
-
-        {scenariosUi && (
-          <>
-            <ScenariosSection
-              strings={strings}
-              plan={resultsPlan}
-              taxAware={headlineV2 && taxAwareSolver}
-              scenarios={scenarioState.scenarios}
-              canAdd={scenarioState.canAdd}
-              onAddPreset={(preset) => scenarioState.addPreset(plan, preset)}
-              onAddSnapshot={(name) => scenarioState.addSnapshot(plan, name)}
-              onClone={scenarioState.clone}
-              onRename={scenarioState.rename}
-              onRemove={scenarioState.remove}
-            />
-            <SensitivitySection strings={strings} plan={plan} />
-          </>
-        )}
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <ProfileSection
-            strings={strings}
-            profile={plan.profile}
-            onChange={(changes) =>
-              updatePlan((prev) => {
-                const { isUsPerson, ...rest } = changes;
-                const next = {
-                  ...prev,
-                  profile: { ...prev.profile, ...rest },
-                };
-                return isUsPerson === undefined
-                  ? next
-                  : setPrimaryUsPerson(next, isUsPerson);
-              })
-            }
-          />
-          <CashFlowSection
-            strings={strings}
-            cashFlow={plan.cashFlow}
-            onChange={(changes) =>
-              updatePlan((prev) => ({
-                ...prev,
-                cashFlow: { ...prev.cashFlow, ...changes },
-              }))
-            }
-          />
-        </div>
 
         <AccountsSection
           strings={strings}
@@ -347,6 +344,21 @@ export default function Home() {
           />
         )}
 
+        {scenariosUi && (
+          <ScenariosSection
+            strings={strings}
+            plan={resultsPlan}
+            taxAware={headlineV2 && taxAwareSolver}
+            scenarios={scenarioState.scenarios}
+            canAdd={scenarioState.canAdd}
+            onAddPreset={(preset) => scenarioState.addPreset(plan, preset)}
+            onAddSnapshot={(name) => scenarioState.addSnapshot(plan, name)}
+            onClone={scenarioState.clone}
+            onRename={scenarioState.rename}
+            onRemove={scenarioState.remove}
+          />
+        )}
+
         <AssumptionsSection
           strings={strings}
           assumptions={plan.assumptions}
@@ -357,6 +369,68 @@ export default function Home() {
             }))
           }
         />
+
+        <section
+          id="details"
+          aria-labelledby="details-heading"
+          className="flex flex-col gap-6"
+        >
+          <h2
+            id="details-heading"
+            className="text-xl font-bold text-zinc-900 dark:text-zinc-100"
+          >
+            {strings.layout.detailsTitle}
+          </h2>
+          {headlineV2 && dashboardMetrics}
+
+          <ProjectionChart
+            strings={strings}
+            currency={resultsPlan.profile.reportingCurrency}
+            projection={projection}
+            monteCarlo={monteCarlo}
+            currentAge={resultsPlan.profile.currentAge}
+            retirementAge={resultsRetirementAge}
+            inflationRate={todaysMoneyInflationRate(
+              resultsPlan.assumptions,
+              resultsPlan.profile.reportingCurrency,
+            )}
+          />
+
+          <InsightsPanel strings={strings} insights={insights} />
+
+          {survivorCase && (
+            <SurvivorCaseCard
+              strings={strings}
+              plan={resultsPlan}
+              taxAware={taxAwareSolver}
+              onSpendingRatioChange={(survivorSpendingRatio) =>
+                householdActions.updateHousehold({ survivorSpendingRatio })
+              }
+              onAddPartner={householdUi ? addPartnerAndScroll : undefined}
+            />
+          )}
+
+          {scenariosUi && <SensitivitySection strings={strings} plan={plan} />}
+        </section>
+
+        {headlineV2 && (
+          <HeadlineDetails
+            strings={strings}
+            plan={resultsPlan}
+            balanceAtRetirement={balanceAtRetirement}
+            basis={basis}
+            solved={headlineSolve}
+            onGbpPerUsdChange={
+              dualCurrencyHeadline
+                ? (gbpPerUsd) =>
+                    updatePlan((prev) => ({
+                      ...prev,
+                      assumptions: { ...prev.assumptions, gbpPerUsd },
+                    }))
+                : undefined
+            }
+          />
+        )}
 
         <CrossBorderGuide strings={strings} profile={plan.profile} />
 

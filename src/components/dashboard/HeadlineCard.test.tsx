@@ -24,21 +24,23 @@ function setup(overrides: Partial<Parameters<typeof HeadlineCard>[0]> = {}) {
 }
 
 describe("HeadlineCard", () => {
-  it("leads with the number, a before-tax badge and a prominent caveat", () => {
+  it("leads with the number and a before-tax badge, and keeps workings out of the answer block", () => {
     setup();
     expect(screen.getByTestId("required-pot")).toBeInTheDocument();
     expect(
       screen.getByText(strings.headline.beforeTaxBadge),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("tax-caveat")).toHaveTextContent(
-      strings.headline.taxCaveatTitle,
-    );
+    expect(screen.queryByTestId("tax-caveat")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dual-currency")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("target-chance")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: strings.headline.seeCalculation }),
+    ).toHaveAttribute("href", "#calculation");
   });
 
   it("explains plan success against the target in plain words", () => {
     setup();
     expect(screen.getByTestId("plan-chance")).toHaveTextContent("32%");
-    expect(screen.getByTestId("target-chance")).toHaveTextContent("90%");
     expect(screen.getByTestId("headline-verdict")).toHaveTextContent(
       /32% chance of not running out of money; a 90% chance needs/,
     );
@@ -79,13 +81,6 @@ describe("HeadlineCard", () => {
     expect(screen.getByTestId("required-pot").textContent).not.toBe(todays);
   });
 
-  it("discloses unverified tax figures and tax years", () => {
-    setup();
-    const d = screen.getByTestId("assumptions-disclosure");
-    expect(d).toHaveTextContent(strings.headline.assumptionsUnverifiedBadge);
-    expect(d).toHaveTextContent("UK 2026/27 · US 2026");
-  });
-
   it("shows an unavailable message for an invalid plan", () => {
     const plan = createExamplePlan();
     plan.profile.retirementAge = 10;
@@ -98,79 +93,20 @@ describe("HeadlineCard", () => {
     expectNoStructuralA11yIssues(container);
   });
 
-  describe("tax-aware solver (flag on)", () => {
-    it("labels the number after tax with breakdown and unverified disclosure", () => {
-      const plan = createExamplePlan();
-      plan.household = {
-        primaryIsUsPerson: true,
-        filingElection: "mfs",
-        primaryEmployment: "employed",
-        survivorSpendingRatio: 0.7,
-        jointAccounts: [],
-        partner: {
-          name: "Sam",
-          currentAge: 35,
-          retirementAge: 65,
-          planningAge: 95,
-          employment: "employed",
-          takeHomeIncome: { amount: 20000, currency: "GBP" },
-          accounts: [],
-          benefits: [],
-        },
-      };
-      setup({ taxAware: true, plan });
-      expect(
-        screen.getByText(strings.headline.taxAware.afterTaxBadge),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByText(strings.headline.beforeTaxBadge),
-      ).not.toBeInTheDocument();
-      expect(screen.getByTestId("tax-caveat")).toHaveTextContent(
-        strings.headline.taxAware.noteTitle,
-      );
-      expect(screen.getByTestId("tax-filing")).toHaveTextContent(
-        /married filing separately/,
-      );
-      expect(screen.getByTestId("tax-unverified")).toBeInTheDocument();
-      expect(screen.getByTestId("tax-assumptions")).toBeInTheDocument();
-    });
-
-    it("shows no US tax note when nobody is a US person", () => {
-      const plan = createExamplePlan();
-      plan.profile.isUsPerson = false;
-      setup({ taxAware: true, plan });
-      expect(screen.getByTestId("tax-filing")).toHaveTextContent(
-        strings.headline.taxAware.filingNone,
-      );
-    });
-
-    it("shows the unavailable message when the plan cannot be solved", () => {
-      const plan = createExamplePlan();
-      plan.profile.retirementAge = 10;
-      setup({ taxAware: true, plan });
-      expect(
-        screen.getByText(strings.headline.unavailable),
-      ).toBeInTheDocument();
-    });
-
-    it("leaves the before-tax card unchanged when the flag is off", () => {
-      setup();
-      expect(screen.queryByTestId("tax-breakdown")).not.toBeInTheDocument();
-    });
+  it("labels the number after tax when the tax-aware solver is on", () => {
+    setup({ taxAware: true });
+    expect(
+      screen.getByText(strings.headline.taxAware.afterTaxBadge),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(strings.headline.beforeTaxBadge),
+    ).not.toBeInTheDocument();
   });
 
-  it("hides the dual-currency block unless an FX handler is supplied", () => {
-    setup();
-    expect(screen.queryByTestId("dual-currency")).not.toBeInTheDocument();
-  });
-
-  it("shows the headline in both currencies and reports FX edits when enabled", () => {
-    const onGbpPerUsdChange = vi.fn();
-    setup({ onGbpPerUsdChange });
-    expect(screen.getByTestId("dual-currency")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(strings.dualCurrency.rateLabel), {
-      target: { value: "0.8" },
-    });
-    expect(onGbpPerUsdChange).toHaveBeenCalledWith(0.8);
+  it("shows the unavailable message when the tax-aware plan cannot be solved", () => {
+    const plan = createExamplePlan();
+    plan.profile.retirementAge = 10;
+    setup({ taxAware: true, plan });
+    expect(screen.getByText(strings.headline.unavailable)).toBeInTheDocument();
   });
 });

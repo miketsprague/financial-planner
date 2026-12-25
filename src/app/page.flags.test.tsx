@@ -66,7 +66,7 @@ describe("Home survivor and dual-currency flags", () => {
 
   it("defaults a fresh profile to a US person and adds a partner from the survivor card", async () => {
     await renderHome();
-    expect(screen.getByLabelText(strings.profile.usPerson)).toBeChecked();
+    expect(screen.getByLabelText(strings.household.usPerson)).toBeChecked();
     expect(
       screen.getByRole("heading", { name: strings.household.title }),
     ).toBeInTheDocument();

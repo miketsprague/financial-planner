@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Home from "./page";
 import { createExamplePlan } from "@/lib/example-plan";
@@ -59,10 +59,10 @@ describe("Home page", () => {
   it("renders every focused editing section", () => {
     render(<Home />);
     expect(
-      screen.getByRole("heading", { name: /^Profile$/i }),
+      screen.getByRole("heading", { name: /^Who is in the plan\?$/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /^Cash flow$/i }),
+      screen.getByRole("heading", { name: /^Income and cash flow$/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /^Accounts$/i }),
@@ -138,9 +138,8 @@ describe("Home page household mode", () => {
     seedHouseholdPlan(false);
     render(<Home />);
     expect(screen.getByTestId("household-notice-unsupported")).toBeVisible();
-    expect(
-      screen.queryByRole("heading", { name: "Who is in the plan?" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Plan for")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Partner" })).toBeNull();
   });
 
   it("shows the household editor, owner selectors and partner benefits when the flag is on", async () => {
@@ -236,4 +235,50 @@ describe("Home page scenarios UI", () => {
     await user.click(screen.getByRole("button", { name: "Remove scenario" }));
     expect(screen.queryByTestId("scenario-row")).toBeNull();
   }, 30_000);
+});
+
+describe("Home page layout order", () => {
+  it("reads answer, then inputs, then details, then workings", () => {
+    render(<Home />);
+    const at = (id: string) => {
+      const el = document.getElementById(id);
+      if (!el) throw new Error(`missing #${id}`);
+      return el;
+    };
+    const order = [
+      "your-number",
+      "household",
+      "cash-flow",
+      "accounts",
+      "scenarios",
+      "assumptions",
+      "details",
+      "calculation",
+    ].map(at);
+    order.slice(1).forEach((el, i) => {
+      expect(
+        order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  it("links to each section it shows", () => {
+    render(<Home />);
+    const nav = screen.getByRole("navigation", { name: "Jump to" });
+    for (const link of within(nav).getAllByRole("link")) {
+      const id = link.getAttribute("href")?.slice(1) ?? "";
+      expect(document.getElementById(id)).not.toBeNull();
+    }
+  });
+
+  it("keeps the workings out of the answer block", () => {
+    render(<Home />);
+    const answer = document.getElementById("your-number")!;
+    expect(answer.querySelector('[data-testid="tax-caveat"]')).toBeNull();
+    expect(
+      document
+        .getElementById("calculation")!
+        .querySelector('[data-testid="tax-caveat"]'),
+    ).not.toBeNull();
+  });
 });
