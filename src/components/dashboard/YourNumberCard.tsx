@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { LocaleStrings } from "@/locales/en-GB";
 import type { Plan } from "@/types";
-import { todaysMoneyValue } from "@/lib/calculations";
+import { computeHeadlineFigures } from "@/lib/headline";
 import { formatCurrencyCompact } from "@/lib/formatting";
 import { solveRequiredPortfolio } from "@/lib/required-portfolio";
 import { SectionCard } from "@/components/ui/SectionCard";
@@ -35,16 +35,13 @@ export function YourNumberCard({
     );
   }
 
-  const projectedToday =
-    balanceAtRetirement === null
-      ? null
-      : todaysMoneyValue(
-          balanceAtRetirement,
-          plan.assumptions.inflationRate,
-          plan.profile.retirementAge - plan.profile.currentAge,
-        );
-  const difference =
-    projectedToday === null ? null : projectedToday - result.requiredPot;
+  // Today's money uses the reporting currency's CPI, matching the chart.
+  const { projected: projectedToday, difference } = computeHeadlineFigures(
+    plan,
+    result.requiredPot,
+    balanceAtRetirement,
+    "todays",
+  );
   const percent = (value: number) => `${Math.round(value * 100)}%`;
 
   return (

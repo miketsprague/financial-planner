@@ -30,6 +30,10 @@ const enGB = {
     retirementTargetAge: "Target retirement age",
     successProbability: "Plan success probability",
     balanceAtRetirement: "Projected balance at retirement",
+    successProbabilityV2: "Chance of success on your current plan",
+    balanceAtRetirementV2: "You are on track for",
+    basisTodaysSuffix: "(today's money)",
+    basisNominalSuffix: "(nominal)",
     noAccounts: "Add an account below to see your plan take shape.",
   },
 
@@ -48,6 +52,53 @@ const enGB = {
     taxNotice:
       "Tax is not yet modelled: figures are before income tax, capital gains tax and any pension tax rules.",
     unavailable: "We couldn't calculate a number for this plan.",
+  },
+
+  headline: {
+    title: "Your number",
+    requiredPotLabel: "Pot you need at retirement",
+    beforeTaxBadge: "Before tax",
+    taxCaveatTitle: "This number is before tax",
+    taxCaveat:
+      "It does not yet deduct income tax, capital gains tax or pension tax rules, so the pot you actually need is likely to be higher. Retirement spending is treated as the amount you want to spend.",
+    basisLabel: "Show figures in",
+    basisTodays: "Today's money",
+    basisNominal: "Future money (nominal)",
+    basisTodaysNote:
+      "Today's money: adjusted for inflation so £1 means what £1 buys now.",
+    basisNominalNote:
+      "Future money: the actual pound amounts at retirement, before adjusting for inflation.",
+    onTrackFor: "You are on track for",
+    shortBy: "Shortfall against your number",
+    aheadBy: "Ahead of your number",
+    verdictShort:
+      "You are {amount} short. On your current plan you have a {planChance} chance of not running out of money; a {target} chance needs {number}.",
+    verdictAhead:
+      "You are {amount} ahead. On your current plan you have a {planChance} chance of not running out of money; {target} needs {number}.",
+    verdictNoBalance:
+      "A {target} chance of not running out of money needs {number}.",
+    planChanceLabel: "Chance of success on your current plan",
+    planChanceHelp:
+      "How often your plan lasts to your planning age across many simulated markets.",
+    targetChanceLabel: "Chance of success if you hit your number",
+    targetChanceHelp:
+      "We solve for the pot that reaches this target, so it is a goal, not a forecast.",
+    ruleOfThumb: "Rule-of-thumb cross-check (today's money)",
+    rule4: "4% rule",
+    rule35: "3.5% rule",
+    unavailable: "We couldn't calculate a number for this plan.",
+    assumptionsSummary: "What this number assumes",
+    assumptionsTaxYears: "Tax tables encoded in this app",
+    assumptionsUnverifiedBadge: "Contains unverified figures",
+    assumptionsVerifiedBadge: "Verified figures",
+    assumptionsUnverified:
+      "Some tax figures in this app are secondary or unverified, so treat any tax-related output as indicative. This number does not apply them yet.",
+    assumptionsVerified: "All encoded tax figures are verified.",
+    assumptionsPoints: [
+      "Returns and volatility come from your Assumptions section and are simulated, not guaranteed.",
+      "The solver targets the success threshold shown above, at your planning age.",
+      "Educational tool, not financial advice.",
+    ],
   },
 
   chart: {

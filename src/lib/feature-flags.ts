@@ -74,3 +74,15 @@ export function isCorrelatedMonteCarloEnabled(
 ): boolean {
   return value === "true";
 }
+
+/**
+ * Headline V2 (UX wave 2B) is hidden unless NEXT_PUBLIC_FF_HEADLINE_V2 is "true". When on, a
+ * "Your number" hero leads the page (regardless of NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO) on one
+ * consistent today's-money basis with a nominal toggle, a prominent pre-tax caveat and an
+ * unverified-assumptions disclosure.
+ */
+export function isHeadlineV2Enabled(
+  value: string | undefined = process.env.NEXT_PUBLIC_FF_HEADLINE_V2,
+): boolean {
+  return value === "true";
+}

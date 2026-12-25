@@ -65,7 +65,8 @@ src/
 ## Engines Without UI
 
 Only the base projection, Monte Carlo, insights and the opt-in "Your number" card
-(`NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`) are wired into the dashboard. The other engines are
+(`NEXT_PUBLIC_FF_REQUIRED_PORTFOLIO`; superseded by the `NEXT_PUBLIC_FF_HEADLINE_V2` hero, which
+shows "Your number" first on a consistent today's-money basis) are wired into the dashboard. The other engines are
 implemented, unit-tested and exported from `src/lib/`, but have no UI; each is gated by an
 off-by-default flag in `src/lib/feature-flags.ts` (`NEXT_PUBLIC_FF_HOUSEHOLD`, `_WRAPPER_TAX`,
 `_FOREIGN_TAX_CREDIT`, `_STATE_BENEFITS`, `_INCOME_GROWTH`, `_SCENARIOS`, `_WITHDRAWAL_ORDER`).

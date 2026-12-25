@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { getLocaleStrings } from "@/locales";
 import { usePlanState } from "@/hooks/usePlanState";
 import { useProjection } from "@/hooks/useProjection";
@@ -8,12 +9,15 @@ import {
   computeNetWorth,
   todaysMoneyInflationRate,
 } from "@/lib/calculations";
+import { isHeadlineV2Enabled } from "@/lib/feature-flags";
+import { computeHeadlineFigures, type HeadlineBasis } from "@/lib/headline";
 import { computeInsights } from "@/lib/insights";
 import {
   DashboardMetrics,
   getBalanceAtRetirement,
 } from "@/components/dashboard/DashboardMetrics";
 import { ProjectionChart } from "@/components/dashboard/ProjectionChart";
+import { HeadlineCard } from "@/components/dashboard/HeadlineCard";
 import { YourNumberCard } from "@/components/dashboard/YourNumberCard";
 import { useRequiredPortfolioFlag } from "@/hooks/useRequiredPortfolioFlag";
 import { InsightsPanel } from "@/components/dashboard/InsightsPanel";
@@ -28,6 +32,7 @@ import { DataControls } from "@/components/data/DataControls";
 import { Disclaimer } from "@/components/layout/Disclaimer";
 
 const strings = getLocaleStrings("en-GB");
+const headlineV2 = isHeadlineV2Enabled();
 
 export default function Home() {
   const {
@@ -47,6 +52,7 @@ export default function Home() {
     resetToExample,
   } = usePlanState();
 
+  const [basis, setBasis] = useState<HeadlineBasis>("todays");
   const showYourNumber = useRequiredPortfolioFlag();
   const { projection, monteCarlo } = useProjection(plan);
   const insights = computeInsights(plan, monteCarlo);
@@ -56,6 +62,11 @@ export default function Home() {
     projection,
     plan.profile.retirementAge,
   );
+
+  const tileBalance =
+    headlineV2 && basis === "todays"
+      ? computeHeadlineFigures(plan, 0, balanceAtRetirement, "todays").projected
+      : balanceAtRetirement;
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
@@ -91,6 +102,17 @@ export default function Home() {
         id="main-content"
         className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8"
       >
+        {headlineV2 && (
+          <HeadlineCard
+            strings={strings}
+            plan={plan}
+            balanceAtRetirement={balanceAtRetirement}
+            planSuccessProbability={monteCarlo.successProbability}
+            basis={basis}
+            onBasisChange={setBasis}
+          />
+        )}
+
         <DashboardMetrics
           strings={strings}
           currency={plan.profile.reportingCurrency}
@@ -98,10 +120,20 @@ export default function Home() {
           annualSavings={annualSavings}
           retirementAge={plan.profile.retirementAge}
           successProbability={monteCarlo.successProbability}
-          balanceAtRetirement={balanceAtRetirement}
+          balanceAtRetirement={tileBalance}
+          headlineV2={
+            headlineV2
+              ? {
+                  basisSuffix:
+                    basis === "todays"
+                      ? strings.dashboard.basisTodaysSuffix
+                      : strings.dashboard.basisNominalSuffix,
+                }
+              : undefined
+          }
         />
 
-        {showYourNumber && (
+        {showYourNumber && !headlineV2 && (
           <YourNumberCard
             strings={strings}
             plan={plan}
