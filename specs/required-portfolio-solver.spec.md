@@ -1,6 +1,6 @@
 # Required-portfolio solver ("Your number")
 
-Issue: #75. Status: Draft (behind feature flag).
+Issue: #75. **Status:** Implemented (behind feature flag; UI is the opt-in "Your number" card).
 
 ## Behaviour
 

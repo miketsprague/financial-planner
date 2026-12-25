@@ -57,7 +57,6 @@ Read the spec at `specs/${input:specFile}.spec.md` and implement everything it r
 - No business logic in React components — pure functions in `src/lib/`
 - UK defaults: GBP, ISA/SIPP, DD/MM/YYYY, April–March tax year
 - Tests are mandatory — a PR without tests for new logic will be rejected
-- Do not touch `docs/decisions/` — ADRs are immutable
 
 ## Definition of Done
 

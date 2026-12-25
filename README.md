@@ -10,7 +10,7 @@ A personal financial planning application built entirely through **agentic devel
    income, spending, one-off goals, State Pension and Social Security, a deterministic year-by-year
    projection, and a seeded Monte Carlo simulation with success probability and percentile ranges.
 2. **A showcase of cutting-edge agentic development** — adversarial multi-agent review, spec-driven
-   development, project memory, and automated maintenance.
+   development, project memory, and a post-merge docs-check.
 
 See [`specs/us-uk-personal-planner.spec.md`](specs/us-uk-personal-planner.spec.md) for the full
 feature specification that this application implements.
@@ -28,8 +28,11 @@ A US citizen living in the UK (or anyone with accounts and benefits in both coun
 
 ## Not Yet Modelled
 
-Tax, couples, the retirement number, and scenarios are **not yet modelled**. Projections use
-take-home (after-tax) income as entered, a single person, and a single plan; no tax is calculated.
+The tax, household, retirement-number, wrapper-tax, foreign-tax-credit, State Pension / Social
+Security, income-growth, scenario and withdrawal-order engines are implemented and tested in
+`src/lib/`, but, apart from the opt-in "Your number" card, they have **no UI yet** and are off by
+default behind `NEXT_PUBLIC_FF_*` flags. The app today projects from take-home (after-tax) income as
+entered, for a single person and a single plan; no tax is calculated in the dashboard.
 Cross-border tax topics in the guide are educational reminders only. The spec's "last fact-checked"
 date (9 August 2026) covers the spec text and its sources only, not the figures a user enters.
 
@@ -73,6 +76,10 @@ npm run lint && npm run typecheck && npm run test:run
 - **Pure calculation engine** — `src/lib/calculations.ts` (deterministic projection),
   `src/lib/monte-carlo.ts` (seeded Monte Carlo simulation), `src/lib/insights.ts` (deterministic
   plan observations). All financial logic is pure, side-effect-free, and unit-tested.
+- **Tax and planning engines (no UI yet)** — `tax-config.ts` (sourced, year-keyed tables from
+  `docs/research/`), `income-tax.ts`, `us-federal-tax.ts`, `household.ts`, `required-portfolio.ts`,
+  `wrapper-tax.ts`, `foreign-tax-credit.ts`, `state-benefits.ts`, `income-growth.ts`,
+  `scenarios.ts`, `withdrawal-order.ts`. See [`docs/architecture.md`](docs/architecture.md).
 - **Local-only persistence** — the plan is saved to `localStorage` as a versioned envelope
   (`src/lib/plan-storage.ts`) and can be exported/imported as JSON. No plan data is ever
   transmitted and no analytics are loaded.
@@ -90,7 +97,7 @@ more detail.
 | **Spec-Driven Development** | Features start as specs in `specs/`, agents implement from specs |
 | **Cloud Agent (CCA)**       | Issues assigned to `@copilot` → autonomous PRs                   |
 | **Adversarial Review**      | Critic + Security agents challenge implementer's code            |
-| **Automated Maintenance**   | Scheduled workflows for docs, tests, deps, cleanup               |
+| **Docs Check**              | Workflow opens a docs-update issue after engine/spec changes     |
 | **Custom Agent Modes**      | Specialised personas in `.github/agents/`                        |
 
 ## License

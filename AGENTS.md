@@ -12,21 +12,21 @@ Read this file first. Then read `.github/copilot-instructions.md` for detailed c
 
 - **What it does:** Compound interest projection, inflation adjustment, Monte Carlo simulation, scenario comparison — all client-side, privacy-first.
 - **Who it's for:** UK users (GBP, ISAs, SIPPs, state pension) with locale architecture for future US support.
-- **How it's built:** Exclusively through agentic workflows — spec-driven development, multi-agent adversarial review, automated maintenance.
+- **How it's built:** Exclusively through agentic workflows — spec-driven development, multi-agent adversarial review, and a docs-check workflow that opens a docs-update issue after changes to `src/lib/`, `src/types/` or `specs/`.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Framework | Next.js (App Router, static export) |
-| Language | TypeScript 5 (strict) |
-| Styling | Tailwind CSS v4 |
-| Charts | Recharts |
-| Testing | Vitest + React Testing Library + Playwright |
-| CI/CD | GitHub Actions |
-| Deployment | GitHub Pages |
+| Layer      | Technology                                  |
+| ---------- | ------------------------------------------- |
+| Framework  | Next.js (App Router, static export)         |
+| Language   | TypeScript 5 (strict)                       |
+| Styling    | Tailwind CSS v4                             |
+| Charts     | Recharts                                    |
+| Testing    | Vitest + React Testing Library + Playwright |
+| CI/CD      | GitHub Actions                              |
+| Deployment | GitHub Pages                                |
 
 ---
 
@@ -47,6 +47,7 @@ npm run format:check # Prettier check (use in CI)
 ```
 
 **Before marking any task done, run:**
+
 ```bash
 npm run lint && npm run typecheck && npm run test:run
 ```
@@ -59,7 +60,7 @@ npm run lint && npm run typecheck && npm run test:run
 financial-planner/
 ├── .github/
 │   ├── copilot-instructions.md   # Detailed coding standards — READ THIS
-│   ├── workflows/                # CI, deploy, maintenance workflows
+│   ├── workflows/                # ci, deploy, docs-check, copilot-setup-steps
 │   ├── agents/                   # Specialised agent personas
 │   │   ├── implement.agent.md
 │   │   ├── critic.agent.md
@@ -74,7 +75,7 @@ financial-planner/
 │   ├── glossary.md               # Domain terminology
 │   ├── project.context.md        # Current goals and active work
 │   ├── project.memory.md         # Past decisions and lessons learned
-│   └── decisions/                # Architecture Decision Records (ADRs)
+│   └── research/                 # Sourced US–UK tax/investing research (basis for tax-config)
 ├── specs/                        # Feature specifications (source of truth)
 │   └── README.md
 ├── src/
@@ -82,15 +83,26 @@ financial-planner/
 │   ├── components/               # React components (grouped by feature)
 │   ├── hooks/                    # Custom React hooks
 │   ├── lib/                      # Pure business logic (no React/DOM)
-│   │   ├── calculations.ts       # Compound interest, projections, inflation
-│   │   ├── monte-carlo.ts        # Monte Carlo simulation engine
-│   │   └── scenarios.ts          # Scenario comparison logic
+│   │   ├── calculations.ts       # Deterministic year-by-year projection
+│   │   ├── monte-carlo.ts        # Seeded Monte Carlo simulation engine
+│   │   ├── tax-config.ts         # Year-keyed, sourced UK/US tax tables
+│   │   ├── income-tax.ts         # UK income tax + employee NI
+│   │   ├── us-federal-tax.ts     # US federal income tax
+│   │   ├── household.ts          # Two-person household projection
+│   │   ├── required-portfolio.ts # "Your number" solver
+│   │   ├── wrapper-tax.ts        # Gross-to-net withdrawal tax by wrapper
+│   │   ├── foreign-tax-credit.ts # UK tax credited against US liability
+│   │   ├── state-benefits.ts     # State Pension / Social Security estimators
+│   │   ├── income-growth.ts      # Salary growth + employer contributions
+│   │   ├── scenarios.ts          # Preset what-if scenarios
+│   │   ├── withdrawal-order.ts   # Withdrawal strategy comparison
+│   │   └── feature-flags.ts      # Off-by-default flags for engines without UI
 │   ├── locales/                  # Locale layer (en-GB default, en-US variant)
 │   └── types/                    # Shared TypeScript types
 │       └── index.ts
 ├── e2e/                          # Playwright end-to-end tests
 ├── AGENTS.md                     # This file
-├── PLAN.md                       # Project roadmap
+├── PLAN.md                       # Roadmap: shipped vs next
 └── README.md                     # Public-facing readme
 ```
 
@@ -99,6 +111,7 @@ financial-planner/
 ## Architecture Summary
 
 ### Design Principles
+
 1. **Spec-driven** — every feature starts as a spec in `specs/`. Agents implement from specs, not from vague instructions.
 2. **Pure logic layer** — all financial calculations in `src/lib/` are pure functions with no side effects. Extensively tested.
 3. **UK-first locale** — user-facing strings, currency, and dates go through `src/locales/`. No hardcoded "£" in components.
@@ -106,32 +119,34 @@ financial-planner/
 5. **Static export** — deployed to GitHub Pages. No runtime Node.js server.
 
 ### Data Flow
+
 ```
 User Input → React Component → Custom Hook → src/lib/ (pure calculation) → State → Recharts
 ```
 
 ### Multi-Agent Workflow
+
 ```
-Issue → Planner Agent (spec) → Implementer Agent (code + tests) → Critic + Security Agents (review) → Human approval → Merge
+Issue → Spec in `specs/` → Implementer Agent (code + tests) → Critic + Security Agents (review) → Human approval → Merge
 ```
 
 > **⚠️ Spec-First is Non-Negotiable**
 > No code may be written until a spec file exists in `specs/<feature>.spec.md`.
 > The implementer agent will stop and raise a comment if no spec is present.
-> The Agent Quality Gate CI check will fail if the PR body does not reference `specs/`.
+> The PR template asks every PR to link its spec or issue.
 > See `specs/README.md` for how to write a spec.
 
 ---
 
 ## Specialised Agent Roles
 
-| Agent | File | Role |
-|-------|------|------|
-| Implementer | `.github/agents/implement.agent.md` | Reads specs, writes code + tests |
-| Critic | `.github/agents/critic.agent.md` | Adversarial reviewer — read-only |
-| Security Auditor | `.github/agents/security.agent.md` | OWASP/vulnerability review — read-only |
-| Docs Writer | `.github/agents/docs.agent.md` | Updates docs after code changes |
-| TDD Enforcer | `.github/agents/tdd.agent.md` | Failing test first, then implementation |
+| Agent            | File                                | Role                                    |
+| ---------------- | ----------------------------------- | --------------------------------------- |
+| Implementer      | `.github/agents/implement.agent.md` | Reads specs, writes code + tests        |
+| Critic           | `.github/agents/critic.agent.md`    | Adversarial reviewer — read-only        |
+| Security Auditor | `.github/agents/security.agent.md`  | OWASP/vulnerability review — read-only  |
+| Docs Writer      | `.github/agents/docs.agent.md`      | Updates docs after code changes         |
+| TDD Enforcer     | `.github/agents/tdd.agent.md`       | Failing test first, then implementation |
 
 When working in a specific mode, load the corresponding agent file for specialised instructions.
 

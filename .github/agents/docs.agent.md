@@ -55,7 +55,7 @@ Update when:
 Rules:
 - Describe *what exists*, not *what was planned*.
 - Include diagrams or ASCII art for data flows and component relationships.
-- Reference ADRs (`docs/decisions/`) for *why* decisions were made.
+- Record *why* decisions were made in `docs/project.memory.md`.
 
 ### `docs/glossary.md`
 Update when:
@@ -81,7 +81,7 @@ Rules:
 
 ### `docs/project.memory.md`
 Update when:
-- A significant decision is made that isn't worth a full ADR.
+- A significant decision is made.
 - A problem is encountered and solved — record the lesson.
 - An approach is rejected after investigation — record why.
 
@@ -98,7 +98,6 @@ Update when:
 
 Rules:
 - Include version numbers.
-- Link to the relevant ADR for major decisions.
 
 ### Inline Code Documentation
 Review when:
@@ -112,7 +111,6 @@ Rules:
 
 ## What You Must NOT Do
 
-- Do not modify `docs/decisions/` — ADRs are immutable once merged.
 - Do not rewrite documentation that is still accurate.
 - Do not add speculation or future plans to current-state docs (use `project.context.md` for that).
 - Do not change code — your role is documentation only.
