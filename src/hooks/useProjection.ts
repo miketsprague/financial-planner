@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { MonteCarloResult, Plan, ProjectionPoint } from "@/types";
-import { projectPlan } from "@/lib/calculations";
+import { projectForPlan } from "@/lib/plan-engine";
 import { runMonteCarloSimulation } from "@/lib/monte-carlo";
 
 export type UseProjectionReturn = {
@@ -10,9 +10,10 @@ export type UseProjectionReturn = {
   monteCarlo: MonteCarloResult;
 };
 
-/** Memoised deterministic projection and Monte Carlo simulation for a plan. */
+/** Memoised deterministic projection and Monte Carlo simulation for a plan
+ * (the household's when the plan has one). */
 export function useProjection(plan: Plan): UseProjectionReturn {
-  const projection = useMemo(() => projectPlan(plan), [plan]);
+  const projection = useMemo(() => projectForPlan(plan), [plan]);
   const monteCarlo = useMemo(() => runMonteCarloSimulation(plan), [plan]);
 
   return { projection, monteCarlo };

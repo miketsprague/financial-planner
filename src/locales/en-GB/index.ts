@@ -383,6 +383,64 @@ const enGB = {
     invalidNumber: "Enter a valid number",
     negativeNotAllowed: "Must be zero or greater",
   },
+
+  household: {
+    title: "Who is in the plan?",
+    modeLabel: "Plan for",
+    justMe: "Just me",
+    meAndPartner: "Me and a partner",
+    removeTitle: "Switch to just you?",
+    removeBody:
+      "This removes your partner, their accounts and benefits, and all joint accounts from the plan. Export your plan first if you want to keep them.",
+    you: "You",
+    partner: "Partner",
+    yourName: "Your name",
+    partnerName: "Partner's name",
+    employment: "Employment",
+    employmentOptions: {
+      employed: "Employed",
+      "self-employed": "Self-employed",
+      retired: "Retired",
+      "not-working": "Not working",
+    },
+    currentAge: "Current age",
+    retirementAge: "Planned retirement age",
+    planningAge: "Plan until age",
+    retiresIn: "Retires in",
+    retiresNow: "Already at retirement age",
+    years: "years",
+    partnerIncome: "Partner's take-home income (per year)",
+    primaryIncomeHint:
+      "Your own take-home income and the household's spending are entered under Cash flow below.",
+    usPerson: "US person for tax (citizen or green-card holder)",
+    filingElection: "US filing election",
+    filingOptions: {
+      auto: "Automatic — whichever gives lower tax",
+      mfj: "Married filing jointly",
+      mfs: "Married filing separately",
+    },
+    filingHint:
+      "Only relevant if at least one of you is a US person. Stored for later tax modelling; projections do not yet apply it.",
+    survivorRatio: "Spending kept after one of you dies",
+    survivorHint:
+      "Share of household spending that continues for the survivor, 0–100%.",
+    householdNote:
+      "Household view: balances are pooled, goals are shared and keyed to your age. Household retirement is when both of you are retired, shown in your age.",
+    bannerTitle: "This plan includes a partner",
+    bannerBody:
+      "Figures on this page are for the whole household, but the partner can only be viewed and edited when the household view is enabled (NEXT_PUBLIC_FF_HOUSEHOLD_UI=true).",
+    invalidTitle: "The partner's ages need attention",
+    invalidBody:
+      "Household figures are hidden until the partner's current, retirement and planning ages are in order (current ≤ retirement ≤ planning).",
+    owner: "Owner",
+    owners: {
+      primary: "You",
+      partner: "Partner",
+      joint: "Joint",
+    },
+    partnerBenefits: "Partner's retirement benefits",
+    ownedBy: "Owned by",
+  },
 } as const;
 
 export default enGB;

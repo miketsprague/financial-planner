@@ -6,6 +6,7 @@ import {
   isValidProjectionProfile,
 } from "./calculations";
 import { convertToReportingCurrency, normalizeRate } from "./currency";
+import { householdRetirementInputs } from "./household";
 import {
   DEFAULT_MONTE_CARLO_SEED,
   createRng,
@@ -60,45 +61,61 @@ export function solveRequiredPortfolio(
   ) =>
     convertToReportingCurrency(amount, from, currency, assumptions.gbpPerUsd);
 
-  const balances = accounts.map((a) => convert(a.balance, a.currency));
-  const totalBalance = balances.reduce((s, b) => s + b, 0);
-  const returns = accounts.map((a) => normalizeRate(a.expectedReturn, -1, 1));
-  let expectedReturn = 0;
-  if (accounts.length > 0) {
-    expectedReturn =
-      totalBalance > 0
-        ? returns.reduce((s, r, i) => s + r * balances[i], 0) / totalBalance
-        : returns.reduce((s, r) => s + r, 0) / returns.length;
+  const household = plan.household ? householdRetirementInputs(plan) : null;
+  if (plan.household && !household) return null;
+
+  let expectedReturn: number;
+  let spendingBase: number;
+  let firstYearBenefits: number;
+  let retirementAge: number;
+  let netFlows: number[];
+
+  if (household) {
+    ({ expectedReturn, netFlows } = household);
+    spendingBase = household.spendingToday;
+    firstYearBenefits = household.firstYearBenefits;
+    retirementAge = household.startAge;
+  } else {
+    const balances = accounts.map((a) => convert(a.balance, a.currency));
+    const totalBalance = balances.reduce((s, b) => s + b, 0);
+    const returns = accounts.map((a) => normalizeRate(a.expectedReturn, -1, 1));
+    expectedReturn = 0;
+    if (accounts.length > 0) {
+      expectedReturn =
+        totalBalance > 0
+          ? returns.reduce((s, r, i) => s + r * balances[i], 0) / totalBalance
+          : returns.reduce((s, r) => s + r, 0) / returns.length;
+    }
+    retirementAge = profile.retirementAge;
+    spendingBase = convert(
+      cashFlow.retirementSpending.amount,
+      cashFlow.retirementSpending.currency,
+    );
+    firstYearBenefits = benefitIncomeAtAge(benefits, retirementAge, convert);
+    const goalsByAge = groupGoalsByAge(goals, convert);
+    const yearsToRet = retirementAge - profile.currentAge;
+    netFlows = [];
+    for (let i = 0; i < profile.planningAge - retirementAge + 1; i++) {
+      const age = retirementAge + i;
+      const spending =
+        spendingBase *
+        inflationFactor(assumptions.inflationRate, yearsToRet + i);
+      const goal = goalsByAge.get(age) ?? { income: 0, expense: 0 };
+      netFlows.push(
+        benefitIncomeAtAge(benefits, age, convert) +
+          goal.income -
+          goal.expense -
+          spending,
+      );
+    }
   }
 
   const volatility = Number.isFinite(assumptions.returnVolatility)
     ? Math.min(0.6, Math.max(0, assumptions.returnVolatility))
     : 0;
   const runs = normalizeSimulationRuns(assumptions.simulationRuns);
-  const yearsToRetirement = profile.retirementAge - profile.currentAge;
-  const retirementYears = profile.planningAge - profile.retirementAge + 1;
-
-  const spendingBase = convert(
-    cashFlow.retirementSpending.amount,
-    cashFlow.retirementSpending.currency,
-  );
-  const goalsByAge = groupGoalsByAge(goals, convert);
-
-  // Net nominal cash flow (benefits + goals - spending) for each retirement year.
-  const netFlows: number[] = [];
-  for (let i = 0; i < retirementYears; i++) {
-    const age = profile.retirementAge + i;
-    const spending =
-      spendingBase *
-      inflationFactor(assumptions.inflationRate, yearsToRetirement + i);
-    const goal = goalsByAge.get(age) ?? { income: 0, expense: 0 };
-    netFlows.push(
-      benefitIncomeAtAge(benefits, age, convert) +
-        goal.income -
-        goal.expense -
-        spending,
-    );
-  }
+  const yearsToRetirement = retirementAge - profile.currentAge;
+  const retirementYears = netFlows.length;
 
   const rng = createRng(seed);
   const shocks: number[][] = [];
@@ -149,9 +166,7 @@ export function solveRequiredPortfolio(
 
   const firstYearNeedToday = Math.max(
     0,
-    spendingBase -
-      benefitIncomeAtAge(benefits, profile.retirementAge, convert) /
-        retirementInflation,
+    spendingBase - firstYearBenefits / retirementInflation,
   );
 
   return {

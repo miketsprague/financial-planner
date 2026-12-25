@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  HOUSEHOLD_UI_FLAG,
+  resolveFlag,
   isCorrelatedMonteCarloEnabled,
   isHeadlineV2Enabled,
   isHouseholdEnabled,
@@ -82,5 +84,13 @@ describe("isHeadlineV2Enabled", () => {
     expect(isHeadlineV2Enabled(undefined)).toBe(false);
     expect(isHeadlineV2Enabled("1")).toBe(false);
     expect(isHeadlineV2Enabled("true")).toBe(true);
+  });
+});
+
+describe("HOUSEHOLD_UI_FLAG", () => {
+  it("uses its own env var and storage key, resolved like other flags", () => {
+    expect(HOUSEHOLD_UI_FLAG.env).toBe("NEXT_PUBLIC_FF_HOUSEHOLD_UI");
+    expect(resolveFlag(undefined, null)).toBe(false);
+    expect(resolveFlag(undefined, "true")).toBe(true);
   });
 });

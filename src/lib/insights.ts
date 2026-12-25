@@ -4,6 +4,12 @@ import {
   computeNetWorth,
   computePlannedContributions,
 } from "./calculations";
+import {
+  allAccounts,
+  computeHouseholdAnnualSavings,
+  computeHouseholdNetWorth,
+  computeHouseholdPlannedContributions,
+} from "./household";
 
 /** Below this success probability, the plan is flagged as high-risk. */
 const LOW_SUCCESS_PROBABILITY_THRESHOLD = 0.7;
@@ -56,9 +62,40 @@ export function computeInsights(
   monteCarlo: MonteCarloResult | null,
 ): Insight[] {
   const insights: Insight[] = [];
-  const netWorth = computeNetWorth(plan);
-  const annualSavings = computeAnnualSavings(plan);
-  const plannedContributions = computePlannedContributions(plan);
+  const { household } = plan;
+  // A household plan is always analysed as a household, never as the primary person alone.
+  const netWorth = household
+    ? computeHouseholdNetWorth(plan)
+    : computeNetWorth(plan);
+  const annualSavings = household
+    ? computeHouseholdAnnualSavings(plan)
+    : computeAnnualSavings(plan);
+  const plannedContributions = household
+    ? computeHouseholdPlannedContributions(plan)
+    : computePlannedContributions(plan);
+  const everyAccount = allAccounts(plan);
+  const everyBenefit = household
+    ? [...plan.benefits, ...household.partner.benefits]
+    : plan.benefits;
+  const people = [
+    {
+      retirementAge: plan.profile.retirementAge,
+      accounts: household
+        ? [...plan.accounts, ...household.jointAccounts]
+        : plan.accounts,
+    },
+    ...(household
+      ? [
+          {
+            retirementAge: household.partner.retirementAge,
+            accounts: [
+              ...household.partner.accounts,
+              ...household.jointAccounts,
+            ],
+          },
+        ]
+      : []),
+  ];
 
   if (
     monteCarlo &&
@@ -94,7 +131,7 @@ export function computeInsights(
     });
   }
 
-  const cashBalance = plan.accounts
+  const cashBalance = everyAccount
     .filter((account) => account.type === "cash")
     .reduce((sum, account) => sum + Math.max(0, account.balance), 0);
   if (netWorth > 0 && cashBalance / netWorth > CASH_CONCENTRATION_THRESHOLD) {
@@ -107,9 +144,13 @@ export function computeInsights(
     });
   }
 
-  const hasEarlyUkPensionAccess =
-    plan.profile.retirementAge < UK_PENSION_MINIMUM_ACCESS_AGE &&
-    plan.accounts.some((account) => UK_PENSION_TYPES.includes(account.type));
+  const hasEarlyUkPensionAccess = people.some(
+    (person) =>
+      person.retirementAge < UK_PENSION_MINIMUM_ACCESS_AGE &&
+      person.accounts.some((account) =>
+        UK_PENSION_TYPES.includes(account.type),
+      ),
+  );
   if (hasEarlyUkPensionAccess) {
     insights.push({
       id: "early-uk-pension-access",
@@ -120,9 +161,13 @@ export function computeInsights(
     });
   }
 
-  const hasEarlyUsRetirementAccess =
-    plan.profile.retirementAge < US_RETIREMENT_MINIMUM_ACCESS_AGE &&
-    plan.accounts.some((account) => US_RETIREMENT_TYPES.includes(account.type));
+  const hasEarlyUsRetirementAccess = people.some(
+    (person) =>
+      person.retirementAge < US_RETIREMENT_MINIMUM_ACCESS_AGE &&
+      person.accounts.some((account) =>
+        US_RETIREMENT_TYPES.includes(account.type),
+      ),
+  );
   if (hasEarlyUsRetirementAccess) {
     insights.push({
       id: "early-us-retirement-access",
@@ -133,10 +178,10 @@ export function computeInsights(
     });
   }
 
-  const hasUkStatePension = plan.benefits.some(
+  const hasUkStatePension = everyBenefit.some(
     (benefit) => benefit.kind === "uk-state-pension" && benefit.enabled,
   );
-  const hasUsSocialSecurity = plan.benefits.some(
+  const hasUsSocialSecurity = everyBenefit.some(
     (benefit) => benefit.kind === "us-social-security" && benefit.enabled,
   );
   if (!hasUkStatePension || !hasUsSocialSecurity) {
@@ -149,12 +194,12 @@ export function computeInsights(
     });
   }
 
-  const hasUkWrapper = plan.accounts.some(
+  const hasUkWrapper = everyAccount.some(
     (account) =>
       PFIC_RELEVANT_TYPES.includes(account.type) ||
       UK_PENSION_TYPES.includes(account.type),
   );
-  const hasUsWrapper = plan.accounts.some((account) =>
+  const hasUsWrapper = everyAccount.some((account) =>
     US_RETIREMENT_TYPES.includes(account.type),
   );
   if (hasUkWrapper && hasUsWrapper) {
@@ -164,6 +209,22 @@ export function computeInsights(
       title: "This plan mixes UK and US account wrappers",
       detail:
         "Holding both UK and US wrappers raises PFIC, FBAR/FATCA, and pension-treaty questions. See the cross-border guide for sourced starting points.",
+    });
+  }
+
+  if (
+    household &&
+    (household.primaryIsUsPerson || household.partner.isUsPerson)
+  ) {
+    const election = household.filingElection ?? "auto";
+    insights.push({
+      id: "household-us-filing",
+      severity: "info",
+      title: "A US filing election applies to this household",
+      detail:
+        election === "auto"
+          ? "At least one of you is a US person, so a joint or separate US return is a choice (the lower-tax option is assumed). Projections do not yet model tax; check the election with a cross-border professional."
+          : `At least one of you is a US person and you have chosen to file ${election === "mfj" ? "jointly (MFJ)" : "separately (MFS)"}. Projections do not yet model tax; check the election with a cross-border professional.`,
     });
   }
 

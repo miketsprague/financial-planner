@@ -1,7 +1,14 @@
-import type { Account, Benefit, Plan, ProjectionPoint } from "@/types";
+import type {
+  Account,
+  Benefit,
+  Household,
+  Plan,
+  ProjectionPoint,
+} from "@/types";
 import {
   allocateCashFlow,
   benefitIncomeAtAge,
+  groupGoalsByAge,
   inflationFactor,
   isValidProjectionProfile,
 } from "./calculations";
@@ -22,26 +29,47 @@ export type HouseholdProjectionPoint = ProjectionPoint & {
   partnerAlive: boolean;
 };
 
-/**
- * Deterministic annual projection for a two-person household. Returns `[]`
- * when the plan has no household or either profile is invalid.
- *
- * Rules:
- * - Each person earns take-home income until their own retirement age and has
- *   their own accounts and benefits; joint accounts contribute while either works.
- * - Account balances are pooled: when a person dies their accounts pass to the
- *   survivor, and the deceased's contributions, income and benefits stop.
- * - Household spending uses the retirement figure once every living person is
- *   retired, and is scaled by `survivorSpendingRatio` after the first death.
- * - A surviving person receives the higher of their own and the deceased's
- *   state benefits (as at the deceased's last year); other benefits do not transfer.
- */
-export function projectHousehold(plan: Plan): HouseholdProjectionPoint[] {
+type Slot = { account: Account; owner: "primary" | "partner" | "joint" };
+
+type HouseholdContext = {
+  convert: (amount: number, currency: Account["currency"]) => number;
+  offset: number;
+  lastAge: number;
+  slots: Slot[];
+  primaryIncome: number;
+  partnerIncome: number;
+  yearState: (age: number) => HouseholdYearState;
+};
+
+type HouseholdYearState = {
+  partnerAge: number;
+  primaryAlive: boolean;
+  partnerAlive: boolean;
+  primaryRetired: boolean;
+  partnerRetired: boolean;
+  primaryWorking: boolean;
+  partnerWorking: boolean;
+  allRetired: boolean;
+  survivorMode: boolean;
+  /** Household spending for the year, nominal. */
+  spending: number;
+  /** Spending in today's money before inflation (survivor-scaled). */
+  spendingToday: number;
+  /** Nominal benefit income including survivor top-up. */
+  benefitIncome: number;
+  /** Nominal net goal cash flow (income minus expense). */
+  goalNet: number;
+};
+
+const isNotWorking = (status: Household["primaryEmployment"]) =>
+  status === "retired" || status === "not-working";
+
+function createContext(plan: Plan): HouseholdContext | null {
   const { household, profile, cashFlow, assumptions } = plan;
-  if (!household) return [];
+  if (!household) return null;
   const partner = household.partner;
   if (!isValidProjectionProfile(profile) || !isValidProjectionProfile(partner))
-    return [];
+    return null;
 
   const currency = profile.reportingCurrency;
   const convert = (amount: number, c: Account["currency"]) =>
@@ -50,7 +78,6 @@ export function projectHousehold(plan: Plan): HouseholdProjectionPoint[] {
   const ratio = normalizeRate(household.survivorSpendingRatio, 0, 1);
   const offset = partner.currentAge - profile.currentAge;
 
-  type Slot = { account: Account; owner: "primary" | "partner" | "joint" };
   const slots: Slot[] = [
     ...plan.accounts.map((account) => ({ account, owner: "primary" as const })),
     ...partner.accounts.map((account) => ({
@@ -62,25 +89,13 @@ export function projectHousehold(plan: Plan): HouseholdProjectionPoint[] {
       owner: "joint" as const,
     })),
   ];
-  let balances = slots.map((s) =>
-    convert(s.account.balance, s.account.currency),
-  );
 
-  const incomeOf = (m: {
-    takeHomeIncome: { amount: number; currency: Account["currency"] };
-  }) => convert(m.takeHomeIncome.amount, m.takeHomeIncome.currency);
-  const primaryIncome =
-    household.primaryEmployment === "retired" ||
-    household.primaryEmployment === "not-working"
-      ? 0
-      : convert(
-          cashFlow.takeHomeIncome.amount,
-          cashFlow.takeHomeIncome.currency,
-        );
-  const partnerIncome =
-    partner.employment === "retired" || partner.employment === "not-working"
-      ? 0
-      : incomeOf(partner);
+  const primaryIncome = isNotWorking(household.primaryEmployment)
+    ? 0
+    : convert(cashFlow.takeHomeIncome.amount, cashFlow.takeHomeIncome.currency);
+  const partnerIncome = isNotWorking(partner.employment)
+    ? 0
+    : convert(partner.takeHomeIncome.amount, partner.takeHomeIncome.currency);
 
   const currentSpending = convert(
     cashFlow.currentSpending.amount,
@@ -90,44 +105,30 @@ export function projectHousehold(plan: Plan): HouseholdProjectionPoint[] {
     cashFlow.retirementSpending.amount,
     cashFlow.retirementSpending.currency,
   );
+  const goalsByAge = groupGoalsByAge(plan.goals, convert);
 
-  const lastAge = Math.max(profile.planningAge, partner.planningAge - offset);
-  const points: HouseholdProjectionPoint[] = [];
-
-  for (let age = profile.currentAge; age <= lastAge; age++) {
+  const yearState = (age: number): HouseholdYearState => {
     const partnerAge = age + offset;
     const primaryAlive = age <= profile.planningAge;
     const partnerAlive = partnerAge <= partner.planningAge;
     const primaryRetired = age >= profile.retirementAge;
     const partnerRetired = partnerAge >= partner.retirementAge;
-    const primaryWorking = primaryAlive && !primaryRetired;
-    const partnerWorking = partnerAlive && !partnerRetired;
     const allRetired =
       (!primaryAlive || primaryRetired) && (!partnerAlive || partnerRetired);
     const survivorMode = !primaryAlive || !partnerAlive;
 
-    const growths = balances.map(
-      (b, i) => b * normalizeRate(slots[i].account.expectedReturn, -1, 1),
-    );
-    const postGrowth = balances.map((b, i) => b + growths[i]);
+    const spendingToday =
+      (allRetired ? retirementSpending : currentSpending) *
+      (survivorMode ? ratio : 1);
+    const spending =
+      spendingToday *
+      inflationFactor(assumptions.inflationRate, age - profile.currentAge);
 
-    const index = inflationFactor(
-      assumptions.inflationRate,
-      age - profile.currentAge,
-    );
-    const baseSpending = allRetired ? retirementSpending : currentSpending;
-    const spending = baseSpending * index * (survivorMode ? ratio : 1);
-
-    const earnedIncome =
-      (primaryWorking ? primaryIncome : 0) +
-      (partnerWorking ? partnerIncome : 0);
-
-    const convertFn = convert;
     const primaryBenefits = primaryAlive
-      ? benefitIncomeAtAge(plan.benefits, age, convertFn)
+      ? benefitIncomeAtAge(plan.benefits, age, convert)
       : 0;
     const partnerBenefits = partnerAlive
-      ? benefitIncomeAtAge(partner.benefits, partnerAge, convertFn)
+      ? benefitIncomeAtAge(partner.benefits, partnerAge, convert)
       : 0;
     let benefitIncome = primaryBenefits + partnerBenefits;
     if (survivorMode && (primaryAlive || partnerAlive)) {
@@ -142,24 +143,131 @@ export function projectHousehold(plan: Plan): HouseholdProjectionPoint[] {
       const own = benefitIncomeAtAge(
         stateOnly(survivorBenefits),
         survivorAge,
-        convertFn,
+        convert,
       );
       const inherited = benefitIncomeAtAge(
         stateOnly(deceasedBenefits),
         deceasedLastAge,
-        convertFn,
+        convert,
       );
       benefitIncome += Math.max(0, inherited - own);
     }
 
-    const netCashFlow = earnedIncome - spending + benefitIncome;
+    const goal = goalsByAge.get(age) ?? { income: 0, expense: 0 };
+
+    return {
+      partnerAge,
+      primaryAlive,
+      partnerAlive,
+      primaryRetired,
+      partnerRetired,
+      primaryWorking: primaryAlive && !primaryRetired,
+      partnerWorking: partnerAlive && !partnerRetired,
+      allRetired,
+      survivorMode,
+      spending,
+      spendingToday,
+      benefitIncome,
+      goalNet: goal.income - goal.expense,
+    };
+  };
+
+  return {
+    convert,
+    offset,
+    lastAge: Math.max(profile.planningAge, partner.planningAge - offset),
+    slots,
+    primaryIncome,
+    partnerIncome,
+    yearState,
+  };
+}
+
+/**
+ * Primary-age at which every person is retired: the later of the two
+ * retirement ages, expressed in the primary person's age. Equals the
+ * profile's retirement age when there is no household.
+ */
+export function householdRetirementAge(plan: Plan): number {
+  const { household, profile } = plan;
+  if (!household) return profile.retirementAge;
+  const offset = household.partner.currentAge - profile.currentAge;
+  return Math.max(
+    profile.retirementAge,
+    household.partner.retirementAge - offset,
+  );
+}
+
+/** Whether the plan's household (if any) has two valid profiles. */
+export function isValidHousehold(plan: Plan): boolean {
+  return createContext(plan) !== null;
+}
+
+/**
+ * Deterministic annual projection for a two-person household. Returns `[]`
+ * when the plan has no household or either profile is invalid.
+ *
+ * Rules:
+ * - Each person earns take-home income until their own retirement age and has
+ *   their own accounts and benefits; joint accounts contribute while either works.
+ * - Account balances are pooled: when a person dies their accounts pass to the
+ *   survivor, and the deceased's contributions, income and benefits stop.
+ * - Household spending uses the retirement figure once every living person is
+ *   retired, and is scaled by `survivorSpendingRatio` after the first death.
+ * - A surviving person receives the higher of their own and the deceased's
+ *   state benefits (as at the deceased's last year); other benefits do not transfer.
+ * - Plan goals are shared by the household and keyed by the primary person's age.
+ */
+export function projectHousehold(plan: Plan): HouseholdProjectionPoint[] {
+  return projectHouseholdWithReturnShock(plan);
+}
+
+/**
+ * Household projection loop shared with Monte Carlo: `shockForAge` is called
+ * once per primary-age year and added to every account's expected return.
+ */
+export function projectHouseholdWithReturnShock(
+  plan: Plan,
+  shockForAge: (age: number) => number = () => 0,
+): HouseholdProjectionPoint[] {
+  const ctx = createContext(plan);
+  if (!ctx) return [];
+  const { profile } = plan;
+  const { convert, slots, lastAge } = ctx;
+
+  let balances = slots.map((s) =>
+    convert(s.account.balance, s.account.currency),
+  );
+  const points: HouseholdProjectionPoint[] = [];
+
+  for (let age = profile.currentAge; age <= lastAge; age++) {
+    const y = ctx.yearState(age);
+    const shock = shockForAge(age);
+
+    const growths = balances.map(
+      (b, i) =>
+        b *
+        Math.max(
+          -1,
+          normalizeRate(slots[i].account.expectedReturn, -1, 1) + shock,
+        ),
+    );
+    const postGrowth = balances.map((b, i) => b + growths[i]);
+
+    const earnedIncome =
+      (y.primaryWorking ? ctx.primaryIncome : 0) +
+      (y.partnerWorking ? ctx.partnerIncome : 0);
+    const anyoneAlive = y.primaryAlive || y.partnerAlive;
+    const goalNet = anyoneAlive ? y.goalNet : 0;
+
+    const netCashFlow = earnedIncome - y.spending + y.benefitIncome + goalNet;
     const contributing = slots.map((s) => {
       const working =
         s.owner === "primary"
-          ? primaryWorking
+          ? y.primaryWorking
           : s.owner === "partner"
-            ? partnerWorking
-            : primaryWorking || partnerWorking;
+            ? y.partnerWorking
+            : y.primaryWorking || y.partnerWorking;
       return working
         ? convert(s.account.annualContribution, s.account.currency)
         : 0;
@@ -170,28 +278,143 @@ export function projectHousehold(plan: Plan): HouseholdProjectionPoint[] {
       isCashAccount: slots.map((s) => s.account.type === "cash"),
       requestedContributions: contributing,
       netCashFlow,
-      allowContributions: primaryWorking || partnerWorking,
+      allowContributions: y.primaryWorking || y.partnerWorking,
     });
 
     const closing = postGrowth.map((b, i) => Math.max(0, b + deltas[i]));
     points.push({
       age,
-      phase: primaryRetired ? "retirement" : "accumulation",
+      phase: y.primaryRetired ? "retirement" : "accumulation",
       openingBalance: balances.reduce((a, b) => a + b, 0),
       contribution: contributionApplied,
       earnedIncome,
-      spending,
-      benefits: benefitIncome,
-      goals: 0,
+      spending: y.spending,
+      benefits: y.benefitIncome,
+      goals: goalNet,
       investmentGrowth: growths.reduce((a, b) => a + b, 0),
       closingBalance: closing.reduce((a, b) => a + b, 0),
       shortfall,
       primaryAge: age,
-      partnerAge,
-      primaryAlive,
-      partnerAlive,
+      partnerAge: y.partnerAge,
+      primaryAlive: y.primaryAlive,
+      partnerAlive: y.partnerAlive,
     });
     balances = closing;
   }
   return points;
+}
+
+export type HouseholdRetirementInputs = {
+  /** Primary-age at which everyone is retired. */
+  startAge: number;
+  /** Nominal net flows (benefits + goals − spending) from `startAge` to the last age. */
+  netFlows: number[];
+  /** Spending in today's money for the first retirement year, net of nothing. */
+  spendingToday: number;
+  /** Nominal benefit income in the first retirement year. */
+  firstYearBenefits: number;
+  /** Balance-weighted (or simple mean when empty) expected return across all accounts. */
+  expectedReturn: number;
+};
+
+/** Inputs the required-portfolio solver needs from a household; `null` if invalid. */
+export function householdRetirementInputs(
+  plan: Plan,
+): HouseholdRetirementInputs | null {
+  const ctx = createContext(plan);
+  if (!ctx) return null;
+  const startAge = householdRetirementAge(plan);
+
+  const netFlows: number[] = [];
+  for (let age = startAge; age <= ctx.lastAge; age++) {
+    const y = ctx.yearState(age);
+    const goalNet = y.primaryAlive || y.partnerAlive ? y.goalNet : 0;
+    netFlows.push(y.benefitIncome + goalNet - y.spending);
+  }
+  const first = ctx.yearState(startAge);
+
+  const balances = ctx.slots.map((s) =>
+    ctx.convert(s.account.balance, s.account.currency),
+  );
+  const returns = ctx.slots.map((s) =>
+    normalizeRate(s.account.expectedReturn, -1, 1),
+  );
+  const total = balances.reduce((a, b) => a + b, 0);
+  let expectedReturn = 0;
+  if (ctx.slots.length > 0) {
+    expectedReturn =
+      total > 0
+        ? returns.reduce((a, r, i) => a + r * balances[i], 0) / total
+        : returns.reduce((a, r) => a + r, 0) / returns.length;
+  }
+
+  return {
+    startAge,
+    netFlows,
+    spendingToday: first.spendingToday,
+    firstYearBenefits: first.benefitIncome,
+    expectedReturn,
+  };
+}
+
+/** Household accounts in primary, partner, joint order (just the primary's without a household). */
+export function allAccounts(plan: Plan): Account[] {
+  const { household } = plan;
+  if (!household) return plan.accounts;
+  return [
+    ...plan.accounts,
+    ...household.partner.accounts,
+    ...household.jointAccounts,
+  ];
+}
+
+/** Current net worth across everyone's accounts, in the reporting currency. */
+export function computeHouseholdNetWorth(plan: Plan): number {
+  return allAccounts(plan).reduce(
+    (sum, a) =>
+      sum +
+      convertToReportingCurrency(
+        a.balance,
+        a.currency,
+        plan.profile.reportingCurrency,
+        plan.assumptions.gbpPerUsd,
+      ),
+    0,
+  );
+}
+
+/** Total planned annual contributions across everyone's accounts. */
+export function computeHouseholdPlannedContributions(plan: Plan): number {
+  return allAccounts(plan).reduce(
+    (sum, a) =>
+      sum +
+      convertToReportingCurrency(
+        a.annualContribution,
+        a.currency,
+        plan.profile.reportingCurrency,
+        plan.assumptions.gbpPerUsd,
+      ),
+    0,
+  );
+}
+
+/** Current household surplus: both people's take-home income minus household spending. */
+export function computeHouseholdAnnualSavings(plan: Plan): number {
+  const { household, cashFlow, profile, assumptions } = plan;
+  const convert = (m: { amount: number; currency: Account["currency"] }) =>
+    convertToReportingCurrency(
+      m.amount,
+      m.currency,
+      profile.reportingCurrency,
+      assumptions.gbpPerUsd,
+    );
+  const primary =
+    household && isNotWorking(household.primaryEmployment)
+      ? 0
+      : convert(cashFlow.takeHomeIncome);
+  const partner =
+    household && !isNotWorking(household.partner.employment)
+      ? convert(household.partner.takeHomeIncome)
+      : 0;
+  return primary + partner - convert(cashFlow.currentSpending);
 }
